@@ -1,0 +1,215 @@
+@font-face {
+  font-family: "Lilita One";
+  src: url("fonts/lilita_one.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  padding: 16px 16px 32px;
+  min-height: 100vh;
+  background: #2A1257;
+  background: linear-gradient(160deg, #2A1257 0%, #4B1FA0 100%);
+  background-attachment: fixed;
+  color: #2B1A4F;
+  font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.wrap { max-width: 720px; margin: 0 auto; }
+
+a { color: #7B4DFF; font-weight: 600; text-decoration: underline; }
+
+/* Hero */
+.hero {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  padding: 36px 20px 30px;
+  margin-bottom: 16px;
+  border-radius: 18px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 12% 22%, rgba(255,201,60,0.55) 0, rgba(255,201,60,0.55) 26px, transparent 27px),
+    radial-gradient(circle at 88% 18%, rgba(255,105,180,0.50) 0, rgba(255,105,180,0.50) 38px, transparent 39px),
+    radial-gradient(circle at 78% 85%, rgba(94,234,212,0.45) 0, rgba(94,234,212,0.45) 30px, transparent 31px),
+    radial-gradient(circle at 20% 88%, rgba(255,255,255,0.22) 0, rgba(255,255,255,0.22) 22px, transparent 23px),
+    radial-gradient(circle at 50% 8%, rgba(255,255,255,0.14) 0, rgba(255,255,255,0.14) 14px, transparent 15px),
+    linear-gradient(135deg, #6A35D6 0%, #8F5BFF 100%);
+  border-bottom: 5px solid #FFC93C;
+  box-shadow: 0 8px 22px rgba(10, 0, 40, 0.45);
+}
+
+.hero h1 {
+  position: relative;
+  margin: 0 0 6px;
+  font-family: "Lilita One", "Arial Rounded MT Bold", Impact, sans-serif;
+  font-weight: normal;
+  font-size: 44px;
+  line-height: 1.1;
+  letter-spacing: 0.5px;
+  color: #fff;
+  text-shadow:
+    -2px -2px 0 #2A1257, 2px -2px 0 #2A1257, -2px 2px 0 #2A1257, 2px 2px 0 #2A1257,
+    0 -2px 0 #2A1257, 0 2px 0 #2A1257, -2px 0 0 #2A1257, 2px 0 0 #2A1257,
+    0 5px 0 #2A1257;
+}
+
+.hero .game {
+  position: relative;
+  margin: 0;
+  font-family: "Lilita One", "Arial Rounded MT Bold", sans-serif;
+  font-size: 20px;
+  color: #FFE08A;
+  text-shadow: 0 2px 0 #2A1257;
+}
+
+.hero .date {
+  position: relative;
+  display: inline-block;
+  margin: 14px 0 0;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(42, 18, 87, 0.55);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Cards */
+.card {
+  background: #F6F1FF;
+  border-radius: 18px;
+  border-top: 5px solid #FFC93C;
+  padding: 20px 18px;
+  margin-bottom: 16px;
+  box-shadow: 0 6px 18px rgba(10, 0, 40, 0.35);
+}
+
+.card h2 {
+  display: flex;
+  align-items: center;
+  margin: 0 0 10px;
+  font-family: "Lilita One", "Arial Rounded MT Bold", sans-serif;
+  font-weight: normal;
+  font-size: 24px;
+  line-height: 1.2;
+  color: #4B1FA0;
+}
+
+.card h2 .num {
+  flex: 0 0 auto;
+  display: inline-block;
+  min-width: 32px;
+  height: 32px;
+  margin-right: 10px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #7B4DFF;
+  color: #fff;
+  font-size: 18px;
+  line-height: 32px;
+  text-align: center;
+  box-shadow: 0 2px 0 #4B1FA0;
+}
+
+.card:nth-of-type(4n+2) h2 .num { background: #FF6FB1; box-shadow: 0 2px 0 #B8337A; }
+.card:nth-of-type(4n+3) h2 .num { background: #1FB8A0; box-shadow: 0 2px 0 #0F7F6D; }
+.card:nth-of-type(4n+4) h2 .num { background: #F08A1C; box-shadow: 0 2px 0 #A85A05; }
+
+.card p { margin: 0 0 10px; }
+.card p:last-child { margin-bottom: 0; }
+.card ul { margin: 0 0 10px; padding-left: 22px; }
+.card li { margin-bottom: 6px; }
+
+/* Table of contents */
+.toc h2 { margin-bottom: 12px; }
+.toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: toc;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px 16px;
+}
+.toc li { counter-increment: toc; margin: 0; }
+.toc li a {
+  display: block;
+  padding: 7px 4px;
+  text-decoration: none;
+}
+.toc li a::before {
+  content: counter(toc);
+  display: inline-block;
+  min-width: 26px;
+  height: 26px;
+  margin-right: 10px;
+  border-radius: 999px;
+  background: #E3D8FF;
+  color: #4B1FA0;
+  font-family: "Lilita One", sans-serif;
+  font-size: 15px;
+  line-height: 26px;
+  text-align: center;
+}
+@media (min-width: 560px) {
+  .toc ol { grid-template-columns: 1fr 1fr; }
+  .hero h1 { font-size: 54px; }
+}
+
+/* Summary / highlight box */
+.summary {
+  margin: 4px 0 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #FFF4CC;
+  border: 2px solid #FFC93C;
+  color: #3B2A00;
+  font-weight: 600;
+}
+
+.note {
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #EDE5FF;
+  border-left: 5px solid #7B4DFF;
+}
+
+/* Footer */
+.footer {
+  text-align: center;
+  background: #fff;
+}
+.footer .contact { margin: 0 0 6px; font-weight: 600; }
+.footer .small { font-size: 15px; color: #5A4780; }
+
+:target { scroll-margin-top: 12px; }
+
+/* ---------------------------------------------------------------------------
+   Night-ops theme (matches the in-game dark UI). Overrides the colours above.
+   --------------------------------------------------------------------------- */
+body { background: #060912; background: linear-gradient(160deg, #111A3A 0%, #060912 100%); background-attachment: fixed; color: #DCE2F2; }
+a { color: #FFC21A; }
+.hero { background: linear-gradient(135deg, #1D2541 0%, #2B3557 100%); border-bottom: 4px solid #FFC21A; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
+.hero h1 { text-shadow: -2px -2px 0 #04060C, 2px -2px 0 #04060C, -2px 2px 0 #04060C, 2px 2px 0 #04060C, 0 4px 0 #04060C; }
+.hero .game { color: #FFC21A; text-shadow: 0 2px 0 #04060C; }
+.hero .date { background: rgba(4, 6, 12, 0.6); }
+.card { background: linear-gradient(180deg, #1B2240 0%, #111629 100%); border: 1px solid #2B3557; border-top: 4px solid #FFC21A; box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
+.card h2 { color: #FFFFFF; }
+.card h2 .num { background: #FFC21A; color: #04060C; box-shadow: 0 2px 0 #9E5200; }
+.card:nth-of-type(4n+2) h2 .num { background: #2EE6FF; color: #04060C; box-shadow: 0 2px 0 #0B6E80; }
+.card:nth-of-type(4n+3) h2 .num { background: #7CF25B; color: #04060C; box-shadow: 0 2px 0 #1F7A2E; }
+.card:nth-of-type(4n+4) h2 .num { background: #FF7A1A; color: #04060C; box-shadow: 0 2px 0 #8A3A00; }
+.toc li a::before { background: #2B3557; color: #FFC21A; }
+.summary { background: rgba(255, 194, 26, 0.10); border: 2px solid #FFC21A; color: #FFE7A0; }
+.note { background: rgba(46, 230, 255, 0.08); border-left: 5px solid #2EE6FF; color: #DCE2F2; }
+.footer { background: #111629; border: 1px solid #2B3557; color: #DCE2F2; }
+.footer .small { color: #8E9AB8; }
