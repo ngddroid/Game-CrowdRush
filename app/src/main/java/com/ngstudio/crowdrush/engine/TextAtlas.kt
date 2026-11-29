@@ -8,6 +8,16 @@ import android.graphics.Paint
 import android.graphics.Shader
 import android.graphics.Typeface
 
+/** The glyph atlas pixels for the Godot renderer (pulled once by game.gd). */
+object GodotAtlas {
+    @Volatile var version = 0; private set
+    @Volatile var width = 0; private set
+    @Volatile var height = 0; private set
+    @Volatile var bytes = ByteArray(0); private set
+
+    fun publish(w: Int, h: Int, rgba: ByteArray) { width = w; height = h; bytes = rgba; version++ }
+}
+
 /**
  * Glyph atlas rendered at start-up from the game font. Channels: R = fill mask, G = gloss mask, A = coverage
  * (fill + outline). The text shader colours fill and outline separately so one atlas serves every label.
@@ -50,7 +60,12 @@ class TextAtlas(typeface: Typeface) {
             adv[i] = (fill.measureText(s) + stroke * 0.55f) / fontPx
             if (ch.code < index.size) index[ch.code] = i
         }
-        texture = Tex.upload(bmp, mipmaps = true)
+        if (Gfx.godot) {
+            val bb = java.nio.ByteBuffer.allocate(w * h * 4)
+            bmp.copyPixelsToBuffer(bb)
+            GodotAtlas.publish(w, h, bb.array())
+            texture = 0
+        } else texture = Tex.upload(bmp, mipmaps = true)
         bmp.recycle()
     }
 

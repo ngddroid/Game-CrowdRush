@@ -193,7 +193,7 @@ class ArenaDressing(
                 f.paint(Pal.GOLD, emi = 0.25f)
                 for (s in floatArrayOf(-1f, 1f)) f.with(Xf.t(s * 5.15f, 0f, oz + 0.3f)) { cylinder(0.16f, 0f, 0.4f, 12, true); sphere(0f, 0.45f, 0f, 0.12f, 8, 5) }
                 // grump citadel curtain wall behind the target (fort and boss stages)
-                if (st.fort != null || st.boss != null) f.with(Xf.t(0f, 0f, oz + Geo.FORT_Z - 2.75f)) { Models.citadelWall(this) }
+                if (st.fort != null || st.boss != null) f.with(Xf.t(0f, 0f, oz + Geo.FORT_Z - 2.75f)) { Models.citadelWall(this, Factions.forLevel(bp.number)) }
                 // pebbles and shells scattered on the track
                 val pebbleCols = listOf(theme.trackA.scale(0.72f), theme.trackB.scale(0.8f), theme.trim.mix(theme.trackA, 0.5f), Rgb.hex(0xF4EEE6), theme.trackSide.mix(Rgb.WHITE, 0.2f))
                 for (k in 0 until (if (compact) 0 else 44)) {

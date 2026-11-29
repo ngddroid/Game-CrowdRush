@@ -45,6 +45,25 @@ class ModelBudgetTest {
     }
 
     @Test
+    fun everyRivalFactionBuilds() {
+        for (fa in Factions.all) {
+            checkFigure("grunt_${fa.name}", Figures.grunt(fa, false), 950)
+            checkFigure("grunt_lo_${fa.name}", Figures.grunt(fa, false, hi = false), 460)
+            checkFigure("grunt_armor_${fa.name}", Figures.grunt(fa, true), 1150)
+            checkFigure("brute_${fa.name}", Figures.brute(fa), 1700)
+            checkFigure("grunt_mini_${fa.name}", Figures.mini(true, fa), 140)
+            for (m in listOf(Models.fortKeep(fa), Models.fortTower(fa), Models.fortGate(fa), Models.flag(fa), Models.rubble(fa))) {
+                assertTrue("${fa.name} mesh", m.triangleCount in 1..12000)
+                for (v in m.vertices) assertTrue("${fa.name} NaN", !v.isNaN())
+                for (ix in m.indices) assertTrue(ix in 0 until m.vertexCount)
+            }
+            val wall = com.ngstudio.crowdrush.engine.MeshForge().also { Models.citadelWall(it, fa) }.build()
+            assertTrue("${fa.name} wall tris ${wall.triangleCount}", wall.triangleCount in 1..30000)
+            println("${fa.name}: keep=${Models.fortKeep(fa).triangleCount} tower=${Models.fortTower(fa).triangleCount} wall=${wall.triangleCount}")
+        }
+    }
+
+    @Test
     fun cannons() {
         for (skin in Catalog.blasters) for (t in CannonType.entries) {
             val m = Cannons.build(skin, t)

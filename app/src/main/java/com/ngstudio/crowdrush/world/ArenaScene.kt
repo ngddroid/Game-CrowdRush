@@ -1,6 +1,5 @@
 package com.ngstudio.crowdrush.world
 
-import android.opengl.GLES30.*
 import com.ngstudio.crowdrush.engine.Camera
 import com.ngstudio.crowdrush.engine.DecalField
 import com.ngstudio.crowdrush.engine.GpuMesh
@@ -95,6 +94,9 @@ class HudState {
     @Volatile var cannonSx = 0.5f
     @Volatile var cannonSy = 0.78f
     @Volatile var cannonVisible = false
+    /** Rival faction of the level (name + ARGB colour) for the HUD. */
+    @Volatile var factionName = ""
+    @Volatile var factionColor = 0xFF8B3BFFL
 }
 
 /**
@@ -177,8 +179,27 @@ class ArenaScene(
     private class Debris(var x: Float, var y: Float, var z: Float, var vx: Float, var vy: Float, var vz: Float, var rx: Float, var ry: Float, var spin: Float, val s: Float, val c: Rgb, var life: Float)
 
     private val jellyTint = cos.jelly.color
-    private val coral = Pal.FOE
-    private val foeGlow = Pal.FOE_GLOW
+    /** The rival army of this level: citadel architecture, troop look and effect colours. */
+    val faction: Faction = Factions.forLevel(bp.number)
+    private val coral = faction.suit
+    private val foeGlow = faction.glow
+    private val foeDark = faction.dark
+    // Blob shadows fall away from the sun: offset along the light's ground direction and stretched,
+    // so units and buildings look grounded and lit from one side (cheap stand-in for real shadow maps).
+    private var shDx = 0.6f
+    private var shDz = -0.5f
+    private var shRot = 0f
+
+    private val fGrump = bank.grump(faction)
+    private val fGrumpLo = bank.grumpLo(faction)
+    private val fGrumpMini = bank.grumpMini(faction)
+    private val fGrumpArmor = bank.grumpArmor(faction)
+    private val fBrute = bank.brute(faction)
+    private val fKeep = bank.fortKeep(faction)
+    private val fTower = bank.fortTower(faction)
+    private val fGate = bank.fortGate(faction)
+    private val fFlag = bank.flag(faction)
+    private val fRubble = bank.rubble(faction)
 
     init {
         light.sun = theme.sun
@@ -192,7 +213,15 @@ class ArenaScene(
         light.fogNear = 70f; light.fogFar = 170f; light.fogMax = 0.85f
         light.stars = Themes.stars(theme)
         light.normalizeSun()
+        run {
+            val gx = -light.sunX; val gz = -light.sunZ
+            val l = kotlin.math.sqrt(gx * gx + gz * gz).coerceAtLeast(0.001f)
+            shDx = gx / l; shDz = gz / l
+            shRot = kotlin.math.atan2(shDz, shDx)
+        }
         hud.stages = bp.stages.size
+        hud.factionName = faction.name
+        hud.factionColor = faction.ui
     }
 
     fun release() {
@@ -358,7 +387,7 @@ class ArenaScene(
                     particles.burst(x, 0.45f, z, 5, 2.8f, 0.45f, 0.09f, 0.02f, foeGlow, Shape.SPARK, gravity = -6f, add = true)
                     if (particles.rand() < 0.3f) particles.spawn(x, 0.8f, z, 0f, 0.6f, 0f, 0.22f, 0.65f, 0.15f, Rgb.WHITE, 1f, Shape.SPARK, add = true)
                     if (particles.rand() < 0.5f) particles.spawn(x, 0.3f, z, 0f, 0.6f, 0f, 0.5f, 0.2f, 0.55f, Rgb(0.55f, 0.45f, 0.7f), 0.45f, Shape.SMOKE)
-                    decals.splat(x, z, 0.3f, Pal.FOE_DARK, 1.4f)
+                    decals.splat(x, z, 0.3f, foeDark, 1.4f)
                     if (grumpSoundT <= 0f) { fb.sound("grump_pop_" + (1 + (particles.rand() * 2).toInt()), 0.4f, 0.9f + particles.rand() * 0.25f); grumpSoundT = 0.05f }
                 }
                 ArenaEvents.ZAP -> {
@@ -425,7 +454,7 @@ class ArenaScene(
                 ArenaEvents.FORT_HIT, ArenaEvents.BOSS_HIT -> {
                     fortWobble = 1f
                     dmgAccum += v
-                    if (particles.rand() < 0.4f) particles.burst(x, 1.2f, z, 2, 3f, 0.6f, 0.09f, 0.04f, Models.FORT_STONE, Shape.CONFETTI, spinV = 10f)
+                    if (particles.rand() < 0.4f) particles.burst(x, 1.2f, z, 2, 3f, 0.6f, 0.09f, 0.04f, faction.stone, Shape.CONFETTI, spinV = 10f)
                     // loot juice: coins pop out of the walls as they take damage (visual only; rewards are paid at the end)
                     if (particles.rand() < (if (low) 0.08f else 0.16f)) particles.spawn(x + (particles.rand() - 0.5f) * 1.5f, 2.2f, z + 0.8f, (particles.rand() - 0.5f) * 3f, 6f + particles.rand() * 3f, 2.5f,
                         1.1f, 0.3f, 0.26f, Rgb.WHITE, 1f, Shape.COIN, gravity = -12f)
@@ -433,17 +462,17 @@ class ArenaScene(
                     if (hapticT <= 0f) { fb.haptic(ArenaFeedback.H_TICK); hapticT = 0.12f }
                 }
                 ArenaEvents.FORT_CRACK -> {
-                    particles.burst(arena.fortX, 2.5f, oz + Geo.FORT_Z, 14, 5f, 1.2f, 0.22f, 0.1f, Models.FORT_STONE, Shape.CONFETTI, spinV = 12f)
+                    particles.burst(arena.fortX, 2.5f, oz + Geo.FORT_Z, 14, 5f, 1.2f, 0.22f, 0.1f, faction.stone, Shape.CONFETTI, spinV = 12f)
                     particles.burst(arena.fortX, 2f, oz + Geo.FORT_Z + 1f, 6, 1.5f, 1.4f, 0.8f, 1.8f, Rgb(0.95f, 0.9f, 0.9f), Shape.SMOKE, gravity = 0f, alpha = 0.6f)
                     cam.addShake(0.35f)
                     fb.sound("fort_crack", 0.8f)
                     fb.haptic(ArenaFeedback.H_MEDIUM)
-                    if (v >= 2f) for (s in floatArrayOf(-1f, 1f)) spawnDebris(arena.fortX + s * 2.4f, 4.6f, oz + Geo.FORT_Z, 6, Models.FORT_ROOF)
+                    if (v >= 2f) for (s in floatArrayOf(-1f, 1f)) spawnDebris(arena.fortX + s * 2.4f, 4.6f, oz + Geo.FORT_Z, 6, faction.roofColor)
                 }
                 ArenaEvents.FORT_DOWN, ArenaEvents.BOSS_DOWN -> {
                     val bx = if (e.type[k] == ArenaEvents.BOSS_DOWN) x else arena.fortX
                     val bz = if (e.type[k] == ArenaEvents.BOSS_DOWN) z else oz + Geo.FORT_Z
-                    spawnDebris(bx, 2f, bz, 22, Models.FORT_WALL)
+                    spawnDebris(bx, 2f, bz, 22, faction.wall)
                     particles.burst(bx, 1.5f, bz, 14, 2.2f, 1.8f, 1.0f, 2.6f, Rgb(1f, 0.95f, 0.95f), Shape.SMOKE, gravity = 0.5f, alpha = 0.7f)
                     particles.burst(bx, 3f, bz, 60, 9f, 2.2f, 0.16f, 0.12f, Pal.GOLD, Shape.CONFETTI, gravity = -6f, spinV = 14f)
                     particles.burst(bx, 3f, bz, 40, 8f, 2.2f, 0.16f, 0.12f, Pal.PINK, Shape.CONFETTI, gravity = -6f, spinV = 14f)
@@ -671,9 +700,7 @@ class ArenaScene(
         bank.clearAll()
         flats.clear(); glowFlats.clear(); texts.clear(); partA.clear(); partAdd.clear()
 
-        glEnable(GL_DEPTH_TEST)
-        glEnable(GL_CULL_FACE)
-        glCullFace(GL_BACK)
+        kit.begin3D()
         kit.drawSky(light)
 
         // ground layers
@@ -706,11 +733,15 @@ class ArenaScene(
         kit.drawText(cam, texts)
     }
 
+    private val matteBatches by lazy {
+        arrayOf(fKeep, fTower, fGate, fFlag, fRubble, bank.debris, bank.crate, bank.fanBase, bank.fanRotor,
+            bank.sweeperHub, bank.sweeperBar, bank.saw, bank.turret, bank.vaultBase, bank.wheel, bank.hoopPost, bank.hoopBeam)
+    }
+
     private fun drawLitBatches() {
         // opaque, matte things
         kit.litMaterial(0.15f, 0f)
-        for (b in listOf(bank.fortKeep, bank.fortTower, bank.fortGate, bank.flag, bank.rubble, bank.debris, bank.crate, bank.fanBase, bank.fanRotor,
-            bank.sweeperHub, bank.sweeperBar, bank.saw, bank.turret, bank.vaultBase, bank.wheel, bank.hoopPost, bank.hoopBeam)) b.draw()
+        for (b in matteBatches) b.draw()
         // glossy plastic / candy
         kit.litMaterial(0.55f, 0.1f)
         bank.bumper.draw()
@@ -724,7 +755,7 @@ class ArenaScene(
         if (b != null) { bank.bossBody(b.spec.style).draw(); bank.bossArm(b.spec.style).draw() }
         // characters: satin uniforms with a cartoon ink edge
         kit.litMaterial(0.32f, 0.08f, edge = 0.42f)
-        bank.grump.draw(); bank.grumpLo.draw(); bank.grumpMini.draw(); bank.grumpArmor.draw(); bank.brute.draw()
+        fGrump.draw(); fGrumpLo.draw(); fGrumpMini.draw(); fGrumpArmor.draw(); fBrute.draw()
         kit.litMaterial(0.38f, 0.1f, edge = 0.42f)
         bank.jellyHi(cos.jelly.hat).draw(); bank.jellyLo(cos.jelly.hat).draw(); bank.troopMini.draw()
         for (t in HeroType.entries.indices) bank.hero(t).draw()
@@ -732,24 +763,20 @@ class ArenaScene(
     }
 
     private fun drawTransparent() {
-        glEnable(GL_BLEND)
-        glDepthMask(false)
+        kit.beginTransparent()
         // hoop energy panels: tinted glass with glow
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        glDisable(GL_CULL_FACE)
+        kit.cull(false)
         kit.litMaterial(0.6f, 0f, 0.42f)
         bank.hoopPanel.draw()
         // glass: dome, vault, shield bubble
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        glEnable(GL_CULL_FACE)
+        kit.cull(true)
         kit.litMaterial(1f, 0f, 0.28f)
         bank.vaultGlass.draw()
         if (shieldFlash > 0.01f) {
             kit.litMaterial(1f, 0f, 0.35f * shieldFlash)
             bank.shieldBubble.draw()
         }
-        glDepthMask(true)
-        glDisable(GL_BLEND)
+        kit.endTransparent()
     }
 
     // ---------------------------------------------------------------- actors
@@ -833,7 +860,7 @@ class ArenaScene(
             if (f != null) {
                 val alive = i > si || (i == si && a.fortAlive)
                 if (alive) drawFort(f.x, sz + f.z, if (i == si) a.fortCrack else 0, if (i == si) a.fortFlash else 0f, i == si)
-                else LitInstance.putYaw(bank.rubble, f.x, 0f, sz + f.z, 1f, 0f)
+                else LitInstance.putYaw(fRubble, f.x, 0f, sz + f.z, 1f, 0f)
             }
         }
         val boss = a.boss
@@ -857,25 +884,27 @@ class ArenaScene(
     }
 
     private fun shadow(x: Float, z: Float, size: Float, alpha: Float) {
-        DecalField.put(flats, x, 0.02f, z, 0f, size, size, 0f, 0f, Rgb.BLACK, alpha)
+        val off = size * 0.38f
+        DecalField.put(flats, x + shDx * off, 0.02f, z + shDz * off, shRot, size * 1.3f, size * 0.86f, 0f, 0f, Rgb.BLACK, alpha)
     }
 
     private fun drawFort(x: Float, z: Float, crack: Int, flash: Float, current: Boolean) {
         val w = fortWobble * 0.05f
         val sq = 1f - flash * 0.03f
-        LitInstance.putYaw(bank.fortKeep, x, 0f, z, 1f, 0f, flash = flash * 0.35f, amp = w, type = 5f, phase = 0f, sx = 1f + flash * 0.02f, sy = sq)
+        LitInstance.putYaw(fKeep, x, 0f, z, 1f, 0f, flash = flash * 0.35f, amp = w, type = 5f, phase = 0f, sx = 1f + flash * 0.02f, sy = sq)
         // portcullis drops into the ground while a wave marches out
         val open = if (current) gateOpen else 0f
-        LitInstance.putYaw(bank.fortGate, x, -1.25f * open, z, 1f, 0f, flash = flash * 0.3f)
-        if (current && open > 0.05f) DecalField.put(glowFlats, x, 0.05f, z + 1.6f, 0f, 1.3f, 0.9f, 3f, 0f, Pal.FOE_GLOW, 0.45f * open)
+        LitInstance.putYaw(fGate, x, -1.25f * open, z, 1f, 0f, flash = flash * 0.3f)
+        if (current && open > 0.05f) DecalField.put(glowFlats, x, 0.05f, z + 1.6f, 0f, 1.3f, 0.9f, 3f, 0f, foeGlow, 0.45f * open)
         for (s in floatArrayOf(-1f, 1f)) {
             val lean = if (crack >= 2) 0.1f * s else 0f
             val h = lean * 0.5f
-            LitInstance.put(bank.fortTower, x + s * 3.35f, 0f, z + 0.25f, 1f, 0f, 0f, sin(h), cos(h), flash = flash * 0.3f,
+            LitInstance.put(fTower, x + s * 3.35f, 0f, z + 0.25f, 1f, 0f, 0f, sin(h), cos(h), flash = flash * 0.3f,
                 sx = 1f, sy = if (crack >= 3) 0.86f else 1f, sz = 1f)
             shadow(x + s * 3.35f, z + 0.25f, 1.6f, 0.4f)
         }
-        LitInstance.putYaw(bank.flag, x + 0.05f, 4.4f, z - 0.05f, 1.1f, 0f, type = 2f, amp = 1f, phase = 1f)
+        // the classic keep flies a flag; the other designs carry their own crown (dome, pagoda, spire, mast…)
+        if (faction.roof == RoofStyle.SPIRE) LitInstance.putYaw(fFlag, x + 0.05f, 4.4f, z - 0.05f, 1.1f, 0f, type = 2f, amp = 1f, phase = 1f)
         shadow(x, z, 4.4f, 0.45f)
         // HP number on the plaque
         if (current && arena.fortAlive) {
@@ -967,7 +996,7 @@ class ArenaScene(
         HoopKind.SLOT -> if (h.slotValue() > 0) Rgb.hex(0x7CF25B) else Rgb.hex(0xFF4B5C)
         HoopKind.LOCKED -> Rgb.hex(0xB07BFF)
         HoopKind.MEGA -> Rgb.hex(0x9B7BFF)
-        HoopKind.GRUMP_GATE -> Pal.FOE
+        HoopKind.GRUMP_GATE -> coral
     }
 
     private fun hoopLabel(h: HoopRt): String = when (h.kind) {
@@ -1007,7 +1036,7 @@ class ArenaScene(
     private fun drawStaticHoops(stage: Int) {
         val oz = stageZ(stage)
         for (h in bp.stages[stage].hoops) {
-            val c = when (h.kind) { HoopKind.DIVIDE, HoopKind.TOLL -> Rgb.hex(0xFF4B5C); HoopKind.BURST -> Pal.GOLD; HoopKind.GRUMP_GATE -> Pal.FOE; else -> Rgb.hex(0x35E0FF) }
+            val c = when (h.kind) { HoopKind.DIVIDE, HoopKind.TOLL -> Rgb.hex(0xFF4B5C); HoopKind.BURST -> Pal.GOLD; HoopKind.GRUMP_GATE -> coral; else -> Rgb.hex(0x35E0FF) }
             drawHoop(h.x, oz + h.z, h.halfW, c, 0f, "", 0f, 0f, h.kind == HoopKind.LOCKED, 1f)
         }
     }
@@ -1139,19 +1168,19 @@ class ArenaScene(
             val yaw = pi + kotlin.math.atan2(g.vx[i], speed) * 0.7f
             when (k) {
                 UnitPool.Kinds.BRUTE -> {
-                    LitInstance.putYaw(bank.brute, x, 0f, z, BRUTE_VIS * sIn, yaw, tint = tint, tintAmt = 0.7f, flash = g.flash[i], phase = g.phase[i], amp = 0.8f * anim, type = 7f)
+                    LitInstance.putYaw(fBrute, x, 0f, z, BRUTE_VIS * sIn, yaw, tint = tint, tintAmt = 0.7f, flash = g.flash[i], phase = g.phase[i], amp = 0.8f * anim, type = 7f)
                     shadow(x, z, 0.95f, 0.5f)
-                    ParticleField.bar(partA, x, 2.05f, z, 1.5f, 0.2f, g.hp[i] / g.maxHp[i], Pal.FOE_GLOW)
+                    ParticleField.bar(partA, x, 2.05f, z, 1.5f, 0.2f, g.hp[i] / g.maxHp[i], foeGlow)
                     kit.text.add(texts, TextAtlas.compact(g.hp[i].toInt().coerceAtLeast(1)), x, 2.45f, z, 0.42f, 1f, 0.82f, 1f)
                 }
                 UnitPool.Kinds.ARMORED -> {
-                    LitInstance.putYaw(bank.grumpArmor, x, 0f, z, sIn * GRUNT_VIS * 1.08f, yaw, tint = tint, tintAmt = 0.7f, flash = g.flash[i], phase = g.phase[i], amp = anim, type = 7f)
+                    LitInstance.putYaw(fGrumpArmor, x, 0f, z, sIn * GRUNT_VIS * 1.08f, yaw, tint = tint, tintAmt = 0.7f, flash = g.flash[i], phase = g.phase[i], amp = anim, type = 7f)
                     shadow(x, z, 0.34f, 0.32f)
                 }
                 else -> {
                     val near = !many || z > oz - 6f
                     val far = hugeHorde && z < oz - 12f
-                    LitInstance.putYaw(if (near) bank.grump else if (far) bank.grumpMini else bank.grumpLo, x, 0f, z, sIn * GRUNT_VIS, yaw, tint = tint, tintAmt = 0.7f, flash = g.flash[i], phase = g.phase[i], amp = anim, type = 7f)
+                    LitInstance.putYaw(if (near) fGrump else if (far) fGrumpMini else fGrumpLo, x, 0f, z, sIn * GRUNT_VIS, yaw, tint = tint, tintAmt = 0.7f, flash = g.flash[i], phase = g.phase[i], amp = anim, type = 7f)
                     if (!(far && g.n > 300)) shadow(x, z, 0.32f, 0.32f)
                 }
             }

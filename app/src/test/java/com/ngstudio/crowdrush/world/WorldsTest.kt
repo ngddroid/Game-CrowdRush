@@ -21,6 +21,24 @@ class WorldsTest {
         }
     }
 
+    /** Playground visibility: daylight only, a light neutral track, no night/neon-on-black combinations. */
+    @Test
+    fun everyWorldKeepsThePlaygroundReadable() {
+        for (w in 0 until Worlds.COUNT) {
+            val t = Worlds.spec(w)
+            for (c in listOf(t.trackA, t.trackB)) {
+                assertTrue("$w ${t.name}: track too dark (${Readability.lum(c)})", Readability.lum(c) >= 0.48f)
+                assertTrue("$w ${t.name}: track too bright for white troops (${Readability.lum(c)})", Readability.lum(c) <= 0.7f)
+                val sat = (maxOf(c.r, c.g, c.b) - minOf(c.r, c.g, c.b)) / maxOf(c.r, c.g, c.b)
+                assertTrue("$w ${t.name}: track too saturated ($sat)", sat <= 0.34f)
+            }
+            for (c in listOf(t.terrainA, t.terrainB, t.liquidA)) assertTrue("$w ${t.name}: surroundings too dark", Readability.lum(c) >= 0.32f)
+            for (c in listOf(t.skyTop, t.skyBottom)) assertTrue("$w ${t.name}: night sky", Readability.lum(c) >= 0.34f)
+            assertEquals("$w ${t.name}: starfield means night", 0f, Themes.stars(t), 0f)
+            assertTrue("$w ${t.name}: neon-on-black track", t.trackPattern != Pattern.NEON)
+        }
+    }
+
     @Test
     fun everyLevelGetsARandomStableWorld() {
         val used = HashSet<Int>()

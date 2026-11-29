@@ -17,6 +17,16 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Godot ships ~70 MB of native code per ABI; phones we target are all 64-bit ARM.
+        ndk { abiFilters += listOf("arm64-v8a") }
+    }
+
+    // The Godot render project (../godot) is packaged at the APK assets root: Godot reads res:// from there.
+    sourceSets {
+        getByName("main") {
+            assets.directories.add("../godot")
+        }
     }
 
     buildTypes {
@@ -43,6 +53,10 @@ android {
     androidResources {
         noCompress += listOf("wav", "m4a")
     }
+    packaging {
+        // Compress libgodot_android.so (71 MB raw) inside the APK; extracted once at install time.
+        jniLibs { useLegacyPackaging = true }
+    }
     testOptions {
         unitTests.all {
             it.maxHeapSize = "2g"
@@ -58,6 +72,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.godot.lib)
+    implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

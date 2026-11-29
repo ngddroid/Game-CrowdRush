@@ -153,21 +153,6 @@ fun DrawScope.drawTrooper(cx: Float, cy: Float, s: Float, color: Color, gear: In
     if (pose == 2) drawCircle(Color(0xFF7CD8FF), s * 0.02f, Offset(cx + s * 0.08f, eyeY + s * 0.05f))
 }
 
-/** Commander mascot (replaces the old jelly professor). [mood] 0 normal, 1 cheer, 2 sad. */
-fun DrawScope.drawCommander(cx: Float, cy: Float, s: Float, mood: Int = 0) {
-    drawCircle(Brush.radialGradient(listOf(GC.Gold.copy(alpha = 0.28f), Color.Transparent), Offset(cx, cy), s * 0.6f), s * 0.6f, Offset(cx, cy))
-    drawTrooper(cx, cy, s, GC.Gold, gear = 1, pose = mood)
-    // officer details: mustache + medal
-    val top = cy - s * 0.5f
-    if (mood != 1) {
-        val my = top + s * 0.315f
-        drawOval(Color(0xFF5A3A22), Offset(cx - s * 0.07f, my), Size(s * 0.065f, s * 0.03f))
-        drawOval(Color(0xFF5A3A22), Offset(cx + s * 0.005f, my), Size(s * 0.065f, s * 0.03f))
-    }
-    drawCircle(INK, s * 0.03f, Offset(cx + s * 0.09f, top + s * 0.5f)); drawCircle(Color(0xFFFFE36B), s * 0.022f, Offset(cx + s * 0.09f, top + s * 0.5f))
-    drawRect(Color(0xFFE53950), Offset(cx + s * 0.075f, top + s * 0.44f), Size(s * 0.03f, s * 0.035f))
-}
-
 /** A small crowd of troopers (onboarding / ads / empty states). */
 fun DrawScope.drawSquad(cx: Float, cy: Float, s: Float, color: Color, count: Int = 5, enemy: Boolean = false) {
     val n = count.coerceIn(1, 9)

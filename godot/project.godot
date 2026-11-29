@@ -1,0 +1,98 @@
+; CrowdRush render project (Godot 4.7). Packaged into the APK assets by Gradle (see app/build.gradle.kts).
+; The game logic stays in Kotlin; Godot renders the frames the Kotlin side describes (see docs/GODOT_RENDERER.md).
+
+config_version=5
+
+[application]
+
+config/name="CrowdRush Render"
+run/main_scene="res://render/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.055, 0.04, 0.13, 1)
+run/low_processor_mode=false
+config/quit_on_go_back=false
+
+[display]
+
+window/size/viewport_width=720
+window/size/viewport_height=1600
+window/handheld/orientation=1
+window/stretch/mode="disabled"
+window/vsync/vsync_mode=1
+window/energy_saving/keep_screen_on=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+lights_and_shadows/directional_shadow/16_bits=true
+environment/defaults/default_clear_color=Color(0.055, 0.04, 0.13, 1)
+textures/vram_compression/import_etc2_astc=true
+shader_compiler/shader_cache/enabled=true
+
+[shader_globals]
+
+cr_sun_dir={
+"type": "vec3",
+"value": Vector3(-0.45, 0.8, 0.4)
+}
+cr_sun_col={
+"type": "vec3",
+"value": Vector3(1, 0.95, 0.85)
+}
+cr_sky_amb={
+"type": "vec3",
+"value": Vector3(0.2, 0.25, 0.35)
+}
+cr_ground_amb={
+"type": "vec3",
+"value": Vector3(0.12, 0.1, 0.14)
+}
+cr_rim={
+"type": "vec3",
+"value": Vector3(1, 0.95, 1)
+}
+cr_fog_col={
+"type": "vec3",
+"value": Vector3(0.8, 0.75, 0.85)
+}
+cr_fog={
+"type": "vec3",
+"value": Vector3(70, 170, 0.85)
+}
+cr_sky_top={
+"type": "vec3",
+"value": Vector3(0.5, 0.75, 1)
+}
+cr_sky_bottom={
+"type": "vec3",
+"value": Vector3(1, 0.9, 0.95)
+}
+cr_sky_glow={
+"type": "vec3",
+"value": Vector3(0.25, 0.2, 0.1)
+}
+cr_stars={
+"type": "float",
+"value": 0.0
+}
+cr_time={
+"type": "float",
+"value": 0.0
+}
+cr_shadow={
+"type": "float",
+"value": 0.7
+}
+cr_blob={
+"type": "float",
+"value": 1.0
+}
+cr_outline={
+"type": "vec3",
+"value": Vector3(0.12, 0.05, 0.22)
+}

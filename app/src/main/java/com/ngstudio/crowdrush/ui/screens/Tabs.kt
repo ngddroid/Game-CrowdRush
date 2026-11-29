@@ -66,6 +66,7 @@ import com.ngstudio.crowdrush.ui.kit.TextButton3D
 import com.ngstudio.crowdrush.ui.kit.formatNum
 import com.ngstudio.crowdrush.ui.kit.pressable
 import com.ngstudio.crowdrush.ui.theme.GC
+import com.ngstudio.crowdrush.ui.kit.horizontalEdgeFade
 import com.ngstudio.crowdrush.world.Catalog
 import com.ngstudio.crowdrush.world.Themes
 
@@ -221,7 +222,7 @@ private fun VehicleList(state: AppState, p: Profile, ads: Boolean) {
     val list = if (filter < 0) Vehicles.all else Vehicles.ofClass(VehicleClass.entries[filter])
     Column(Modifier.fillMaxSize()) {
         // class filter chips with owned counts
-        LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyRow(Modifier.horizontalEdgeFade(), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             item {
                 FilterChip("All ${p.ownedCannons.size}/${Vehicles.all.size}", filter < 0) { filter = -1 }
             }

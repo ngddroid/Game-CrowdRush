@@ -11,6 +11,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,7 +82,10 @@ fun HomeScreen(state: AppState) {
     LaunchedEffect(Unit) {
         svc.music.play("music_menu")
         state.ensureDailyState()
-        if (Economy.dailyAvailable(svc.profile.value) && svc.profile.value.stats.plays > 0) state.popup = Popup.Daily
+        if (!state.dailyAutoShown && Economy.dailyAvailable(svc.profile.value) && svc.profile.value.stats.plays > 0) {
+            state.dailyAutoShown = true
+            state.popup = Popup.Daily
+        }
     }
     val battle = state.tab == Tab.BATTLE
     DisposableEffect(battle) { state.engine.setActive(battle); onDispose { } }
@@ -197,7 +201,14 @@ private fun BattleTab(state: AppState, p: Profile) {
             CandyBar(inWorld / ThemeSchedule.LEVELS_PER_WORLD.toFloat(), Modifier.fillMaxWidth(0.8f), fill = GC.Gold, fillDark = GC.GoldDeep, height = 20.dp, label = "$inWorld / ${ThemeSchedule.LEVELS_PER_WORLD}")
             Spacer(Modifier.height(12.dp))
             val tag = when (kind) { LevelKind.BOSS -> "BOSS FIGHT"; LevelKind.BONUS -> "GOLD RUSH"; else -> null }
-            if (tag != null) GameText(tag, 16.sp, color = if (kind == LevelKind.BOSS) GC.Red else GC.Gold, maxLines = 1)
+            val rival = remember(level) { com.ngstudio.crowdrush.world.Factions.forLevel(level) }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
+                if (tag != null) { GameText(tag, 16.sp, color = if (kind == LevelKind.BOSS) GC.Red else GC.Gold, maxLines = 1); Spacer(Modifier.width(8.dp)) }
+                if (kind != LevelKind.BONUS) Box(Modifier.background(Color(0xCC0A0E1C), RoundedCornerShape(12.dp)).border(1.5.dp, Color(rival.ui), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 10.dp, vertical = 2.dp)) {
+                    GameText("VS ${rival.name.uppercase()}", 14.sp, color = Color(rival.ui), maxLines = 1, outlineWidth = 2.dp)
+                }
+            }
             Row(Modifier.fillMaxWidth(0.94f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 // level picker
                 GameButton(Modifier.weight(0.38f).height(88.dp), style = Btn.PURPLE, corner = 24.dp, depth = 6.dp, onClick = { state.go(Route.Levels) }) {

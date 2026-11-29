@@ -179,6 +179,10 @@ class DecalField(private val cap: Int = 260) {
 
 /** Perspective camera with smoothing and screen shake. */
 class Camera {
+    companion object {
+        const val NEAR = 0.5f
+        const val FAR = 220f
+    }
     val view = FloatArray(16)
     val proj = FloatArray(16)
     val vp = FloatArray(16)
@@ -188,6 +192,9 @@ class Camera {
     var aspect = 0.45f
     val right = FloatArray(3)
     val up = FloatArray(3)
+    /** Eye and target actually used this frame (after screen shake). */
+    var viewEyeX = 0f; var viewEyeY = 0f; var viewEyeZ = 0f
+    var viewTgtX = 0f; var viewTgtY = 0f; var viewTgtZ = 0f
     private var shake = 0f
     private var shakeT = 0f
 
@@ -198,18 +205,23 @@ class Camera {
         shake = max(0f, shake - dt * 2.2f)
         val sx = sin(shakeT) * shake * 0.35f
         val sy = cos(shakeT * 1.3f) * shake * 0.25f
-        android.opengl.Matrix.setLookAtM(view, 0, eyeX + sx, eyeY + sy, eyeZ, tgtX + sx * 0.5f, tgtY, tgtZ, 0f, 1f, 0f)
-        android.opengl.Matrix.perspectiveM(proj, 0, fov, aspect, 0.5f, 220f)
+        viewEyeX = eyeX + sx; viewEyeY = eyeY + sy; viewEyeZ = eyeZ
+        viewTgtX = tgtX + sx * 0.5f; viewTgtY = tgtY; viewTgtZ = tgtZ
+        android.opengl.Matrix.setLookAtM(view, 0, viewEyeX, viewEyeY, viewEyeZ, viewTgtX, viewTgtY, viewTgtZ, 0f, 1f, 0f)
+        android.opengl.Matrix.perspectiveM(proj, 0, fov, aspect, NEAR, FAR)
         android.opengl.Matrix.multiplyMM(vp, 0, proj, 0, view, 0)
         // camera basis from view matrix rows (column-major storage)
         right[0] = view[0]; right[1] = view[4]; right[2] = view[8]
         up[0] = view[1]; up[1] = view[5]; up[2] = view[9]
     }
 
+    private val pv = FloatArray(4)
+    private val pr = FloatArray(4)
+
     /** Projects a world point to normalised screen coords (0..1, y down). Returns false if behind. */
     fun project(x: Float, y: Float, z: Float, out: FloatArray): Boolean {
-        val v = floatArrayOf(x, y, z, 1f)
-        val r = FloatArray(4)
+        val v = pv; v[0] = x; v[1] = y; v[2] = z; v[3] = 1f
+        val r = pr
         android.opengl.Matrix.multiplyMV(r, 0, vp, 0, v, 0)
         if (r[3] <= 0f) return false
         out[0] = (r[0] / r[3]) * 0.5f + 0.5f

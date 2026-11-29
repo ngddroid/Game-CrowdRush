@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Debug-only Godot performance lab (see lab/GodotLabActivity.kt). -->
+        <activity
+            android:name=".lab.GodotLabActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|smallestScreenSize|uiMode|density|fontScale"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.CrowdRush" />
+    </application>
+</manifest>

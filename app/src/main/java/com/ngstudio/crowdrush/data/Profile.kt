@@ -17,8 +17,10 @@ data class Settings(
     val music: Boolean = true,
     val sfx: Boolean = true,
     val haptics: Boolean = true,
-    val quality: Int = 0,          // 0 auto, 1 low, 2 high
+    val quality: Int = 0,          // 0 auto, 1 low, 2 high, 3 ultra (Godot: real-time shadows)
     val sensitivity: Float = 1f,
+    /** Render engine: 0 = Godot (high quality, default), 1 = Classic GLES renderer. */
+    val engine: Int = 0,
 )
 
 data class Stats(
@@ -113,6 +115,11 @@ class ProfileStore(context: Context) {
 
     fun reset() = update { Profile(onboarded = true, settings = it.settings) }
 
+    /** Blocks (up to [timeoutMs]) until pending saves are written. Used before the process exits. */
+    fun flush(timeoutMs: Long = 1500) {
+        try { io.submit { }.get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: Exception) { }
+    }
+
     companion object {
         private fun ints(a: IntArray) = JSONArray().also { j -> a.forEach { j.put(it) } }
         private fun set(s: Set<Int>) = JSONArray().also { j -> s.forEach { j.put(it) } }
@@ -148,7 +155,7 @@ class ProfileStore(context: Context) {
             put("stats", JSONObject().put("pops", s.pops).put("grumps", s.grumps).put("hoops", s.hoops).put("wins", s.wins).put("bosses", s.bosses)
                 .put("earned", s.coinsEarned).put("spent", s.coinsSpent).put("heroes", s.heroes).put("perfect", s.perfect).put("forts", s.forts).put("plays", s.plays))
             val st = p.settings
-            put("settings", JSONObject().put("music", st.music).put("sfx", st.sfx).put("haptics", st.haptics).put("quality", st.quality).put("sens", st.sensitivity.toDouble()))
+            put("settings", JSONObject().put("music", st.music).put("sfx", st.sfx).put("haptics", st.haptics).put("quality", st.quality).put("sens", st.sensitivity.toDouble()).put("engine", st.engine))
         }
 
         fun fromJson(o: JSONObject): Profile {
@@ -184,7 +191,7 @@ class ProfileStore(context: Context) {
                 starChests = o.optInt("starChests", 0), lossLevel = o.optInt("lossLevel", 0), lossCount = o.optInt("lossCount", 0),
                 stats = Stats(s.optLong("pops"), s.optLong("grumps"), s.optLong("hoops"), s.optInt("wins"), s.optInt("bosses"), s.optLong("earned"),
                     s.optLong("spent"), s.optInt("heroes"), s.optInt("perfect"), s.optInt("forts"), s.optInt("plays")),
-                settings = Settings(st.optBoolean("music", true), st.optBoolean("sfx", true), st.optBoolean("haptics", true), st.optInt("quality", 0), st.optDouble("sens", 1.0).toFloat()),
+                settings = Settings(st.optBoolean("music", true), st.optBoolean("sfx", true), st.optBoolean("haptics", true), st.optInt("quality", 0), st.optDouble("sens", 1.0).toFloat(), engine = st.optInt("engine", 0)),
             )
         }
     }

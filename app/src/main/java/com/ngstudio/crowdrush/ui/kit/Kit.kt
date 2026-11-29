@@ -480,3 +480,16 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
         Box(Modifier.weight(1f).height(2.dp).background(Brush.horizontalGradient(listOf(GC.Gold.copy(alpha = 0.6f), Color.Transparent))))
     }
 }
+
+/** Fades the left/right edges of a horizontally scrolling row so it reads as scrollable instead of cut off. */
+fun Modifier.horizontalEdgeFade(width: Dp = 22.dp): Modifier = this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val w = width.toPx()
+        drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, w),
+            size = androidx.compose.ui.geometry.Size(w, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+        drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - w, size.width),
+            topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+    }

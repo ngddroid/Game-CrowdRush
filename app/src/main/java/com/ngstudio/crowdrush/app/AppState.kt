@@ -47,6 +47,8 @@ class AppState(val svc: Services, val engine: RushEngine) {
     var cue by mutableStateOf<Cue?>(null)
     private var cueSeq = 0L
     private var gameNonce = 0
+    /** The daily gift opens by itself at most once per app session (Home re-enters composition often). */
+    var dailyAutoShown = false
     /** Debug builds only: level to jump into after the splash (adb --ei level N). */
     var debugStartLevel = 0
 
@@ -69,7 +71,8 @@ class AppState(val svc: Services, val engine: RushEngine) {
     /** World shown on the home diorama: the one of the player's next level. */
     fun homeWorld(): Int = com.ngstudio.crowdrush.world.Worlds.forLevel(svc.profile.value.maxUnlocked)
 
-    fun refreshDiorama() = engine.showDiorama(homeWorld(), Economy.cosmetics(svc.profile.value))
+    fun refreshDiorama() = engine.showDiorama(homeWorld(), Economy.cosmetics(svc.profile.value),
+        com.ngstudio.crowdrush.world.Factions.idForLevel(svc.profile.value.maxUnlocked))
 
     fun play(level: Int) {
         val p = svc.profile.value

@@ -61,6 +61,7 @@ import com.ngstudio.crowdrush.ui.kit.TextButton3D
 import com.ngstudio.crowdrush.ui.kit.rememberBob
 import com.ngstudio.crowdrush.ui.kit.rememberPulse
 import com.ngstudio.crowdrush.ui.theme.GC
+import com.ngstudio.crowdrush.ui.kit.drawCommanderPortrait
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -123,18 +124,20 @@ fun OnboardingScreen(state: AppState) {
     val svc = LocalServices.current
     val pages = remember {
         listOf(
-            Page(null, "Welcome, Commander!", "Your legion is lined up and ready. Lead them to victory!") { b ->
-                drawCommander(size.width * 0.5f, size.height * 0.45f + b, size.height * 0.78f, 1)
+            Page(null, "Welcome, Soldier!", "I'm your *Commander*. Our legion is lined up and ready. Let's lead them to victory!") { b ->
+                drawCommanderPortrait(size.width * 0.5f, size.height * 0.47f + b, size.height * 0.4f, 1)
             },
-            Page(R.drawable.art_hoop, "Fire & Multiply", "Hold to fire troops from your cannon. Drag to aim them through gates and multiply your army!") { b ->
+            Page(R.drawable.art_hoop, "Fire & Multiply", "*Hold* to fire troops from your cannon. *Drag* to aim them through gates and multiply your army!") { b ->
                 drawCannon(size.width * 0.32f, size.height * 0.72f - b, size.height * 0.5f, com.ngstudio.crowdrush.world.Catalog.blasters[0], com.ngstudio.crowdrush.sim.CannonType.TWIN)
                 drawSquad(size.width * 0.7f, size.height * 0.78f + b, size.height * 0.36f, GC.Gold, 5)
             },
-            Page(null, "Stop the Grumps", "Hold back the violet Grump army before it reaches your cannon, then smash their fort to win!") { b ->
-                drawSquad(size.width * 0.5f, size.height * 0.36f - b, size.height * 0.4f, GC.Foe, 5, enemy = true)
+            Page(null, "Beat the Rivals", "Ten *rival armies* want our land! Stop their troops, then *smash their citadel*!") { b ->
+                val rivals = listOf(0, 1, 2).map { com.ngstudio.crowdrush.world.Factions.get(it).suit }
+                for ((k, c) in rivals.withIndex()) drawSquad(size.width * (0.2f + k * 0.3f), size.height * 0.36f - (if (k == 1) b else -b), size.height * 0.3f,
+                    androidx.compose.ui.graphics.Color(c.r, c.g, c.b), 3, enemy = true)
                 drawSquad(size.width * 0.5f, size.height * 0.82f + b, size.height * 0.42f, GC.Gold, 7)
             },
-            Page(R.drawable.art_chest_open, "Collect & Upgrade", "Earn coins, unlock 50 attack vehicles, 8 heroes and powers. 5,000 levels across 520 worlds await!") { b ->
+            Page(R.drawable.art_chest_open, "Collect & Upgrade", "Earn coins, unlock *50 attack vehicles*, *8 heroes* and powers. 5,000 levels across 520 worlds await!") { b ->
                 for ((k, t) in com.ngstudio.crowdrush.sim.CannonType.entries.take(3).withIndex())
                     drawCannon(size.width * (0.2f + k * 0.3f), size.height * 0.85f + (if (k == 1) -b else b), size.height * 0.28f, com.ngstudio.crowdrush.world.Catalog.blasters[k * 4], t)
             },
@@ -171,13 +174,9 @@ fun OnboardingScreen(state: AppState) {
                         Canvas(Modifier.fillMaxSize()) { pg.draw(this, bob * density) }
                     }
                     Spacer(Modifier.height(18.dp))
-                    Panel(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            GameText(pg.title, 30.sp, color = GC.Gold)
-                            Spacer(Modifier.height(10.dp))
-                            BodyText(pg.body, 17.sp, Color.White, align = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 4)
-                        }
-                    }
+                    GameText(pg.title, 32.sp, color = GC.Gold)
+                    Spacer(Modifier.height(10.dp))
+                    com.ngstudio.crowdrush.ui.kit.CommanderBriefing(pg.body, Modifier.fillMaxWidth(), mood = if (i == 0) 1 else 0, badge = 86.dp, textSize = 17.sp, autoClose = false)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {

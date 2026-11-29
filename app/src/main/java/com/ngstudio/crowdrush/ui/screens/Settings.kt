@@ -85,15 +85,43 @@ fun SettingsScreen(state: AppState) {
                             Column(Modifier.weight(1f)) {
                                 GameText("Graphics", 19.sp, align = TextAlign.Start, maxLines = 1)
                                 Row(Modifier.padding(top = 4.dp).background(Color(0xCC0A0E1C), RoundedCornerShape(12.dp)).padding(3.dp)) {
-                                    listOf("Auto", "Low", "High").forEachIndexed { i, label ->
+                                    listOf("Auto", "Low", "High", "Ultra").forEachIndexed { i, label ->
                                         val sel = p.settings.quality == i
                                         Box(Modifier.weight(1f).height(34.dp).background(if (sel) Brush.verticalGradient(listOf(GC.Gold, GC.GoldDeep)) else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent)), RoundedCornerShape(10.dp))
-                                            .pressable { svc.profile.update { it.copy(settings = it.settings.copy(quality = i)) } }, contentAlignment = Alignment.Center) {
+                                            .pressable { svc.profile.update { it.copy(settings = it.settings.copy(quality = i)) }; state.engine.qualitySetting = i }, contentAlignment = Alignment.Center) {
                                             GameText(label, 14.sp, maxLines = 1, outlineWidth = 1.5.dp, color = if (sel) Color.White else GC.Lilac)
                                         }
                                     }
                                 }
-                                BodyText(when (p.settings.quality) { 1 -> "Lighter scenery and effects for smoother play"; 2 -> "Full scenery and effects"; else -> "Switches to Low automatically if the game runs slow" }, 12.sp, GC.Lilac)
+                                BodyText(when (p.settings.quality) {
+                                    1 -> "Lighter scenery and effects for smoother play"
+                                    2 -> "Full scenery, effects and anti-aliasing"
+                                    3 -> if (p.settings.engine == 0) "Real-time shadows + anti-aliasing (powerful phones)" else "Ultra shadows need the Godot engine"
+                                    else -> "Switches to Low automatically if the game runs slow"
+                                }, 12.sp, GC.Lilac)
+                            }
+                        }
+                        // 3D engine (Godot renderer or the classic GLES renderer); switching restarts the game
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(40.dp).background(Color.Black.copy(alpha = 0.25f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Icon(GameIcon.GEAR, 26.dp) }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                GameText("3D Engine", 19.sp, align = TextAlign.Start, maxLines = 1)
+                                Row(Modifier.padding(top = 4.dp).background(Color(0xCC0A0E1C), RoundedCornerShape(12.dp)).padding(3.dp)) {
+                                    listOf("Godot HQ", "Classic").forEachIndexed { i, label ->
+                                        val sel = p.settings.engine == i
+                                        Box(Modifier.weight(1f).height(34.dp).background(if (sel) Brush.verticalGradient(listOf(GC.Gold, GC.GoldDeep)) else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent)), RoundedCornerShape(10.dp))
+                                            .pressable {
+                                                if (!sel) {
+                                                    svc.profile.update { it.copy(settings = it.settings.copy(engine = i)) }
+                                                    com.ngstudio.crowdrush.app.Restart.now(ctx, svc)
+                                                }
+                                            }, contentAlignment = Alignment.Center) {
+                                            GameText(label, 14.sp, maxLines = 1, outlineWidth = 1.5.dp, color = if (sel) Color.White else GC.Lilac)
+                                        }
+                                    }
+                                }
+                                BodyText(if (p.settings.engine == 0) "Godot renderer · best visuals" else "Lightweight renderer for older phones", 12.sp, GC.Lilac)
                             }
                         }
                         // aim sensitivity

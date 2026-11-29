@@ -37,7 +37,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun GameRoot(state: AppState) {
     Box(Modifier.fillMaxSize().background(GC.Night)) {
-        AndroidView(factory = { state.engine }, modifier = Modifier.fillMaxSize())
+        AndroidView(factory = { state.engine.view }, modifier = Modifier.fillMaxSize())
 
         AnimatedContent(
             targetState = state.route,

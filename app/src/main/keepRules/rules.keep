@@ -14,3 +14,10 @@
 # If R8 repackages one of them into another package the app crashes at start-up with
 # IllegalAccessError, so Kotlin classes must stay in their own packages.
 -keeppackagenames kotlin.**,kotlinx.**
+
+# Godot calls the RushBridge plugin methods by name through JNI (see engine/GodotRenderHost.kt).
+-keep class org.godotengine.godot.** { *; }
+-keep class com.ngstudio.crowdrush.engine.RushBridge { *; }
+-keepclassmembers class * {
+    @org.godotengine.godot.plugin.UsedByGodot <methods>;
+}

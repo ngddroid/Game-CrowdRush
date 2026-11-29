@@ -42,13 +42,6 @@ object Figures {
         pants = Rgb.hex(0x2B3142), boots = Rgb.hex(0x171A24), skin = Rgb.hex(0xF2C29A),
     )
 
-    /** Enemy "Grumps": violet uniforms, dark visors, glowing eyes. Mask 1 so the freeze tint can cool them. */
-    val GRUNT = Look(
-        suit = Pal.FOE, suitMask = 1f, helmet = Pal.FOE_DARK, helmetMask = 1f,
-        pants = Rgb.hex(0x24123F), boots = Rgb.hex(0x120A20), skin = Rgb.hex(0x3A2458),
-        eye = Pal.FOE_GLOW, eyeEmi = 1.4f, trim = Rgb.hex(0x1A0D30),
-    )
-
     // ================================================================= generic body
     /**
      * Builds the shared body. [hi] adds the small details (eyes, hands, gear) that only show up close.
@@ -155,9 +148,9 @@ object Figures {
      * ~100-triangle figure for distant units in very large crowds. Keeps the limb codes so it still runs.
      * [enemy] uses the Grump look (dark helmet, glowing eyes are dropped at this size).
      */
-    fun mini(enemy: Boolean): MeshData {
+    fun mini(enemy: Boolean, fa: Faction = Factions.get(0)): MeshData {
         val f = MeshForge()
-        val l = if (enemy) GRUNT else TROOP
+        val l = if (enemy) lookOf(fa) else TROOP
         for (s in floatArrayOf(-1f, 1f)) {
             f.sway = if (s < 0f) LEG_L else LEG_R
             f.paint(l.pants)
@@ -178,41 +171,51 @@ object Figures {
     }
 
     // ================================================================= enemies
-    /** Enemy grunt. [armored] adds a steel chest plate and a heavier helmet. */
-    fun grunt(armored: Boolean, hi: Boolean = true): MeshData {
+    /** Uniform of a rival faction's troops. Masks are 1 so the freeze tint can cool them. */
+    fun lookOf(fa: Faction): Look {
+        val glowEyes = fa.eye.r + fa.eye.g + fa.eye.b > 1.2f
+        return Look(
+            suit = fa.suit, suitMask = 1f, helmet = fa.helmet, helmetMask = 1f,
+            pants = fa.pants, boots = fa.dark.scale(0.7f), skin = fa.skin,
+            eye = fa.eye, eyeEmi = if (glowEyes) 1.4f else 0f, trim = fa.dark.scale(0.8f),
+        )
+    }
+
+    /** Enemy grunt of faction [fa]. [armored] adds a steel chest plate and pauldrons. */
+    fun grunt(fa: Faction, armored: Boolean, hi: Boolean = true): MeshData {
         val f = MeshForge()
-        body(f, GRUNT, hi)
-        // little horns on the helmet
-        f.paint(Rgb.hex(0xE8D8FF))
-        for (s in floatArrayOf(-1f, 1f)) f.with(Xf.t(s * 0.07f, 0.62f, 0f).mul(Xf.rz(-s * 0.55f))) { cone(0.022f, 0f, 0.07f, 5, cap = false) }
+        body(f, lookOf(fa), hi)
+        factionGear(f, fa, hi, 1f)
         if (armored) {
             f.paint(Pal.STEEL, mask = 1f)
-            f.with(Xf.t(0f, 0f, 0f)) { lathe(floatArrayOf(0.125f, 0.33f, 0.132f, 0.4f, 0.108f, 0.462f), 8, rz = 0.74f) }
+            f.lathe(floatArrayOf(0.125f, 0.33f, 0.132f, 0.4f, 0.108f, 0.462f), 8, rz = 0.74f)
             f.paint(Rgb.hex(0x6B7385), mask = 1f)
-            f.ellipsoid(0f, 0.57f, 0.004f, 0.112f, 0.1f, 0.115f, 8, 3, 0f, 0.5f)
             for (s in floatArrayOf(-1f, 1f)) f.with(Xf.t(s * 0.13f, 0.46f, 0f).mul(Xf.rz(-s * 0.9f))) { cone(0.03f, 0f, 0.08f, 5, cap = false) }
         }
         f.bakeGroundAO(0f, 0.3f, 0.7f)
         return f.build()
     }
 
-    /** Enemy brute: a hulking armoured giant (drawn ~2× a grunt). */
-    fun brute(): MeshData {
+    /** Legacy entry point (Grump Legion). */
+    fun grunt(armored: Boolean, hi: Boolean = true): MeshData = grunt(Factions.get(0), armored, hi)
+
+    /** Enemy brute of faction [fa]: a hulking armoured giant (drawn ~2× a grunt). */
+    fun brute(fa: Faction = Factions.get(0)): MeshData {
         val f = MeshForge()
-        val l = GRUNT.copy(suit = Rgb.hex(0x6A22D8), helmet = Rgb.hex(0x2E1260), bulk = 1.55f)
+        val base = lookOf(fa)
+        val l = base.copy(suit = fa.suit.scale(0.82f), helmet = fa.helmet.scale(0.75f), bulk = 1.55f)
         body(f, l, true)
-        // armour: chest plate, spiked pauldrons, horned helm
+        // armour: chest plate, spiked pauldrons
         f.paint(Rgb.hex(0x434A5E), mask = 1f)
         f.lathe(floatArrayOf(0.17f, 0.31f, 0.19f, 0.39f, 0.16f, 0.465f), 10, rz = 0.72f)
         f.paint(Rgb.hex(0x2B2F3D), mask = 1f)
         for (s in floatArrayOf(-1f, 1f)) {
             f.ellipsoid(s * 0.17f, 0.455f, 0f, 0.075f, 0.05f, 0.075f, 8, 4, 0f, 0.6f)
-            f.paint(Rgb.hex(0xE8D8FF))
+            f.paint(fa.gearColor)
             for (k in 0 until 2) f.with(Xf.t(s * (0.16f + k * 0.04f), 0.49f, -0.02f + k * 0.04f).mul(Xf.rz(-s * 0.5f))) { cone(0.02f, 0f, 0.07f, 5, cap = false) }
             f.paint(Rgb.hex(0x2B2F3D), mask = 1f)
         }
-        f.paint(Rgb.hex(0xF2E6FF))
-        for (s in floatArrayOf(-1f, 1f)) f.with(Xf.t(s * 0.085f, 0.6f, 0f).mul(Xf.rz(-s * 0.9f))) { cone(0.032f, 0f, 0.12f, 6, cap = false) }
+        factionGear(f, fa, true, 1.12f)
         // jaw guard with tusks
         f.paint(Rgb.hex(0x2B2F3D), mask = 1f)
         f.ellipsoid(0f, 0.5f, -0.06f, 0.07f, 0.03f, 0.04f, 7, 3)
@@ -220,6 +223,81 @@ object Figures {
         for (s in floatArrayOf(-1f, 1f)) f.with(Xf.t(s * 0.04f, 0.5f, -0.09f)) { cone(0.012f, 0f, 0.04f, 4, cap = false) }
         f.bakeGroundAO(0f, 0.3f, 0.65f)
         return f.build()
+    }
+
+    /**
+     * Faction head gear on the shared skeleton (head centre ≈ (0, 0.55, 0), face toward −z). Silhouettes are
+     * kept big on purpose so rivals read apart even on the low-detail model. [k] scales the pieces (brutes).
+     */
+    fun factionGear(f: MeshForge, fa: Faction, hi: Boolean, k: Float) {
+        val seg = if (hi) 8 else 5
+        val c = fa.gearColor
+        when (fa.gear) {
+            TroopGear.HORNS -> {
+                f.paint(c)
+                for (s in floatArrayOf(-1f, 1f)) f.with(Xf.t(s * 0.07f, 0.62f, 0f).mul(Xf.rz(-s * 0.55f))) { cone(0.022f * k, 0f, 0.07f * k, 5, cap = false) }
+            }
+            TroopGear.PLUME -> { // knight helm with a crest
+                f.paint(fa.helmet.scale(1.1f), mask = 1f)
+                f.ellipsoid(0f, 0.57f, 0.004f, 0.108f, 0.1f, 0.112f, seg, 3, 0f, 0.56f)
+                f.paint(c)
+                f.ellipsoid(0f, 0.67f, 0.035f, 0.02f * k, 0.065f * k, 0.09f * k, 5, 4)
+                if (hi) { f.paint(Pal.INK); f.roundedBox(0f, 0.55f, -0.1f, 0.06f, 0.012f, 0.012f, 0.006f, 1) }
+            }
+            TroopGear.HOOD -> { // fur hood with a thick collar
+                f.paint(c)
+                f.ellipsoid(0f, 0.57f, 0.02f, 0.115f * k, 0.105f, 0.115f * k, seg, 4, 0f, 0.62f)
+                f.lathe(floatArrayOf(0.1f, 0.445f, 0.13f * k, 0.465f, 0.09f, 0.49f), seg)
+            }
+            TroopGear.TURBAN -> {
+                f.paint(c)
+                f.lathe(floatArrayOf(0.1f, 0.56f, 0.118f * k, 0.6f, 0.11f * k, 0.645f, 0.06f, 0.675f, 0.001f, 0.68f), seg)
+                f.paint(Pal.GOLD, emi = 0.25f)
+                f.sphere(0f, 0.6f, -0.113f * k, 0.018f, 5, 3)
+            }
+            TroopGear.FLAME_HORNS -> { // big swept horns with glowing tips
+                f.paint(fa.helmet)
+                for (s in floatArrayOf(-1f, 1f)) f.with(Xf.t(s * 0.08f, 0.6f, 0f).mul(Xf.rz(-s * 0.95f))) { cone(0.03f * k, 0f, 0.11f * k, 5, cap = false) }
+                f.paint(c, emi = 1.2f)
+                for (s in floatArrayOf(-1f, 1f)) f.sphere(s * (0.08f + 0.09f * k), 0.6f + 0.06f * k, 0f, 0.016f * k, 4, 3)
+            }
+            TroopGear.KASA -> { // wide conical straw hat
+                f.paint(c)
+                f.lathe(floatArrayOf(0.2f * k, 0.585f, 0.19f * k, 0.6f, 0.06f, 0.67f, 0.001f, 0.69f), if (hi) 10 else 6, capBottom = true)
+            }
+            TroopGear.SKULL -> { // skull mask with glowing sockets
+                f.paint(c)
+                f.ellipsoid(0f, 0.555f, -0.012f, 0.098f, 0.098f, 0.1f, seg, 4)
+                if (hi) {
+                    f.paint(Pal.INK)
+                    for (s in floatArrayOf(-1f, 1f)) f.ellipsoid(s * 0.035f, 0.56f, -0.095f, 0.025f, 0.025f, 0.012f, 5, 3)
+                    f.paint(fa.eye, emi = 1.6f)
+                    for (s in floatArrayOf(-1f, 1f)) f.sphere(s * 0.035f, 0.56f, -0.103f, 0.01f, 4, 3)
+                }
+            }
+            TroopGear.VISOR -> { // neon visor band + antenna
+                f.paint(c, emi = 1.3f)
+                f.with(Xf.t(0f, 0.55f, 0f)) { lathe(floatArrayOf(0.098f, -0.016f, 0.1f, 0.016f), seg + 2, rz = 1.03f) }
+                f.paint(Rgb.hex(0x1E2236))
+                f.cylinder(0.008f, 0.62f, 0.72f, 4)
+                f.paint(c, emi = 1.3f)
+                f.sphere(0f, 0.73f, 0f, 0.016f, 4, 3)
+            }
+            TroopGear.BANDANA -> { // bandana with a knot and an eye patch
+                f.paint(c)
+                f.lathe(floatArrayOf(0.104f, 0.575f, 0.108f, 0.61f, 0.09f, 0.64f), seg)
+                f.ellipsoid(0f, 0.59f, 0.11f, 0.03f, 0.022f, 0.022f, 5, 2)
+                if (hi) { f.paint(Pal.INK); f.ellipsoid(0.034f, 0.54f, -0.084f, 0.022f, 0.022f, 0.01f, 5, 3) }
+            }
+            TroopGear.GUMDROP -> { // gumdrop helmet with sprinkles
+                f.paint(c)
+                f.lathe(floatArrayOf(0.11f * k, 0.565f, 0.1f * k, 0.63f, 0.05f, 0.685f, 0.001f, 0.695f), seg, capBottom = true)
+                if (hi) {
+                    f.paint(Rgb.WHITE)
+                    for (q in 0 until 4) { val a = q * 1.6f; f.sphere(cos(a) * 0.07f, 0.64f, sin(a) * 0.07f, 0.012f, 4, 2) }
+                }
+            }
+        }
     }
 
     // ================================================================= heroes

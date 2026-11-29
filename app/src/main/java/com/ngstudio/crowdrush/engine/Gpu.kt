@@ -64,37 +64,46 @@ object BufferUtil {
     fun shorts(n: Int): ShortBuffer = ByteBuffer.allocateDirect(n * 2).order(ByteOrder.nativeOrder()).asShortBuffer()
 }
 
-/** Static mesh uploaded to the GPU (vertex + index buffers). */
+/** Static mesh uploaded to the GPU (vertex + index buffers), or registered with Godot when [Gfx.godot]. */
 class GpuMesh(data: MeshData) {
     val vbo: Int
     val ibo: Int
     val indexCount = data.indices.size
     val use32: Boolean = data.vertexCount > 65535
     val triangles = data.triangleCount
+    /** Mesh id on the Godot side (0 in classic GL mode). */
+    val godotId: Int
 
     init {
-        val ids = IntArray(2)
-        glGenBuffers(2, ids, 0)
-        vbo = ids[0]; ibo = ids[1]
-        val fb = BufferUtil.floats(data.vertices.size).put(data.vertices).also { it.position(0) }
-        glBindBuffer(GL_ARRAY_BUFFER, vbo)
-        glBufferData(GL_ARRAY_BUFFER, data.vertices.size * 4, fb, GL_STATIC_DRAW)
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo)
-        if (use32) {
-            val ib = BufferUtil.ints(data.indices.size).put(data.indices).also { it.position(0) }
-            glBufferData(GL_ELEMENT_ARRAY_BUFFER, data.indices.size * 4, ib, GL_STATIC_DRAW)
+        if (Gfx.godot) {
+            vbo = 0; ibo = 0
+            godotId = GodotMeshes.register(data)
         } else {
-            val sb = BufferUtil.shorts(data.indices.size)
-            for (i in data.indices) sb.put(i.toShort())
-            sb.position(0)
-            glBufferData(GL_ELEMENT_ARRAY_BUFFER, data.indices.size * 2, sb, GL_STATIC_DRAW)
+            godotId = 0
+            val ids = IntArray(2)
+            glGenBuffers(2, ids, 0)
+            vbo = ids[0]; ibo = ids[1]
+            val fb = BufferUtil.floats(data.vertices.size).put(data.vertices).also { it.position(0) }
+            glBindBuffer(GL_ARRAY_BUFFER, vbo)
+            glBufferData(GL_ARRAY_BUFFER, data.vertices.size * 4, fb, GL_STATIC_DRAW)
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo)
+            if (use32) {
+                val ib = BufferUtil.ints(data.indices.size).put(data.indices).also { it.position(0) }
+                glBufferData(GL_ELEMENT_ARRAY_BUFFER, data.indices.size * 4, ib, GL_STATIC_DRAW)
+            } else {
+                val sb = BufferUtil.shorts(data.indices.size)
+                for (i in data.indices) sb.put(i.toShort())
+                sb.position(0)
+                glBufferData(GL_ELEMENT_ARRAY_BUFFER, data.indices.size * 2, sb, GL_STATIC_DRAW)
+            }
+            glBindBuffer(GL_ARRAY_BUFFER, 0)
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0)
         }
-        glBindBuffer(GL_ARRAY_BUFFER, 0)
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0)
     }
 
     /** Binds the per-vertex attributes (locations 0..3) to the currently bound VAO. */
     fun bindVertexAttribs() {
+        if (Gfx.godot) return
         glBindBuffer(GL_ARRAY_BUFFER, vbo)
         val stride = MeshData.STRIDE * 4
         glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, false, stride, 0)
@@ -105,10 +114,12 @@ class GpuMesh(data: MeshData) {
     }
 
     fun drawInstanced(count: Int) {
+        if (Gfx.godot) return
         glDrawElementsInstanced(GL_TRIANGLES, indexCount, if (use32) GL_UNSIGNED_INT else GL_UNSIGNED_SHORT, 0, count)
     }
 
     fun delete() {
+        if (Gfx.godot) { GodotMeshes.free(godotId); return }
         glDeleteBuffers(2, intArrayOf(vbo, ibo), 0)
     }
 }
@@ -118,18 +129,28 @@ class GpuMesh(data: MeshData) {
  * starting at location 4. Fill with [put] each frame, then [draw].
  */
 class InstanceBatch(val mesh: GpuMesh, val floatsPerInstance: Int, initialCapacity: Int = 64) {
+    /** Stable id: keys the Godot node and its pooled instance array. */
+    val id: Int = nextId.getAndIncrement()
     private val vao: Int
     private val ibuf: Int
     var capacity = initialCapacity; private set
     var data = FloatArray(capacity * floatsPerInstance); private set
     var count = 0; private set
-    private var gpuBuffer: FloatBuffer = BufferUtil.floats(capacity * floatsPerInstance)
+    private var gpuBuffer: FloatBuffer = BufferUtil.floats(if (Gfx.godot) 1 else capacity * floatsPerInstance)
     private var gpuCapacity = capacity
 
     init {
-        val a = IntArray(1)
-        glGenVertexArrays(1, a, 0); vao = a[0]
-        glGenBuffers(1, a, 0); ibuf = a[0]
+        if (Gfx.godot) {
+            vao = 0; ibuf = 0
+        } else {
+            val a = IntArray(1)
+            glGenVertexArrays(1, a, 0); vao = a[0]
+            glGenBuffers(1, a, 0); ibuf = a[0]
+            setupGl()
+        }
+    }
+
+    private fun setupGl() {
         glBindVertexArray(vao)
         mesh.bindVertexAttribs()
         glBindBuffer(GL_ARRAY_BUFFER, ibuf)
@@ -160,6 +181,7 @@ class InstanceBatch(val mesh: GpuMesh, val floatsPerInstance: Int, initialCapaci
 
     fun draw() {
         if (count == 0) return
+        if (Gfx.godot) { Gfx.frame.recordBatch(this); return }
         val n = count * floatsPerInstance
         glBindBuffer(GL_ARRAY_BUFFER, ibuf)
         if (gpuCapacity < capacity) {
@@ -175,6 +197,10 @@ class InstanceBatch(val mesh: GpuMesh, val floatsPerInstance: Int, initialCapaci
         glBindVertexArray(vao)
         mesh.drawInstanced(count)
         glBindVertexArray(0)
+    }
+
+    companion object {
+        private val nextId = java.util.concurrent.atomic.AtomicInteger(1)
     }
 }
 

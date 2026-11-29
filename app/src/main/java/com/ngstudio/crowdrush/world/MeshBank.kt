@@ -59,5 +59,17 @@ class MeshBank(val kit: RenderKit) {
     fun bossBody(style: Int) = batch("boss_body_$style", 2) { Models.bossBody(style) }
     fun bossArm(style: Int) = batch("boss_arm_$style", 4) { Models.bossArm(style) }
 
+    // ---- rival faction meshes (resolve once per level; keys allocate strings)
+    fun grump(fa: Faction) = batch("grunt_${fa.id}", 256) { Figures.grunt(fa, false) }
+    fun grumpLo(fa: Faction) = batch("grunt_lo_${fa.id}", 256) { Figures.grunt(fa, false, hi = false) }
+    fun grumpMini(fa: Faction) = batch("grunt_mini_${fa.id}", 512) { Figures.mini(true, fa) }
+    fun grumpArmor(fa: Faction) = batch("grunt_armor_${fa.id}", 128) { Figures.grunt(fa, true) }
+    fun brute(fa: Faction) = batch("brute_${fa.id}", 8) { Figures.brute(fa) }
+    fun fortKeep(fa: Faction) = batch("fort_keep_${fa.id}", 8) { Models.fortKeep(fa) }
+    fun fortTower(fa: Faction) = batch("fort_tower_${fa.id}", 16) { Models.fortTower(fa) }
+    fun fortGate(fa: Faction) = batch("fort_gate_${fa.id}", 8) { Models.fortGate(fa) }
+    fun flag(fa: Faction) = batch("flag_${fa.id}", 8) { Models.flag(fa) }
+    fun rubble(fa: Faction) = batch("rubble_${fa.id}", 8) { Models.rubble(fa) }
+
     fun clearAll() { for (b in batches.values) b.clear() }
 }

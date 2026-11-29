@@ -190,198 +190,373 @@ object Models {
         return f.build()
     }
 
-    // ---------------------------------------------------------------- fort (enemy base)
+    // ---------------------------------------------------------------- fort (enemy base), styled per rival faction
+    /** Default (Grump Legion) palette, kept for effects that have no faction at hand. */
     val FORT_WALL = Rgb.hex(0x6E4BB0)
     val FORT_STONE = Rgb.hex(0x52398A)
     val FORT_ROOF = Rgb.hex(0x9A3BFF)
 
-    private val FORT_DARK = Rgb.hex(0x2A1F40)
-    private val FORT_GLOW = Rgb.hex(0xFF4FD8)
+    private fun t(x: Float, y: Float, z: Float) = Xf.t(x, y, z)
 
     /**
-     * Gatehouse keep of the Grump Citadel (the hit target). Faces +z. The gate opening is left empty: the
-     * portcullis is a separate mesh ([fortGate]) so it can drop open while a wave marches out.
+     * Gatehouse keep of the rival citadel (the hit target). Faces +z. Same footprint for every faction (gate, HP
+     * plaque, eyes); colours, crenellations and the crown piece follow [fa]. The portcullis is [fortGate].
      */
-    fun fortKeep(): MeshData {
+    /** Keep of the rival citadel: one design per faction (see [Citadels]). */
+    fun fortKeep(fa: Faction = Factions.get(0)): MeshData = Citadels.keep(fa)
+
+    /** The original gatehouse keep (Grump Legion). */
+    fun fortKeepClassic(fa: Faction): MeshData {
         val f = MeshForge()
         // plinth
-        f.paint(FORT_DARK)
+        f.paint(fa.dark)
         f.roundedBox(0f, 0.3f, 0f, 3.0f, 0.3f, 1.75f, 0.15f, 2)
         // main block with a vertical light gradient
-        f.paint(FORT_WALL)
+        f.paint(fa.wall)
         val g0 = f.vertexCount
         f.roundedBox(0f, 1.95f, 0f, 2.25f, 1.45f, 1.3f, 0.2f, 2)
-        f.gradientY(0.5f, 3.4f, 0.78f, 1.12f, g0)
+        f.gradientY(0.5f, 3.4f, 0.8f, 1.12f, g0)
         // raised stone bricks on the facade (skip the gate)
         val rng = java.util.Random(7)
         for (row in 0 until 4) for (col in 0 until 6) {
             val x = -1.9f + col * 0.76f + (if (row % 2 == 0) 0.19f else -0.19f)
             if (x > 2.0f || x < -2.0f) continue
             if (row <= 2 && kotlin.math.abs(x) < 1.05f) continue
-            f.paint(FORT_STONE.scale(0.9f + rng.nextFloat() * 0.25f))
+            f.paint(fa.stone.scale(0.9f + rng.nextFloat() * 0.25f))
             f.roundedBox(x, 0.78f + row * 0.62f, 1.3f, 0.33f, 0.25f, 0.05f, 0.05f, 1)
         }
-        // gate arch frame (gold) and dark recess
-        f.paint(Pal.GOLD, emi = 0.12f)
-        f.with(Xf.t(0f, 1.2f, 1.33f)) { torus(0f, 0f, 0f, 0.98f, 0.11f, 18, 5, 0f, PI_F) }
+        // gate arch frame and dark recess
+        f.paint(fa.accent, emi = 0.12f)
+        f.with(t(0f, 1.2f, 1.33f)) { torus(0f, 0f, 0f, 0.98f, 0.11f, 18, 5, 0f, PI_F) }
         for (sx in floatArrayOf(-0.98f, 0.98f)) f.roundedBox(sx, 0.85f, 1.33f, 0.11f, 0.38f, 0.11f, 0.05f, 1)
         f.paint(Pal.INK)
         f.roundedBox(0f, 0.95f, 1.27f, 0.88f, 0.55f, 0.06f, 0.06f, 1)
-        f.with(Xf.t(0f, 1.2f, 1.27f)) { ellipsoid(0f, 0f, 0f, 0.88f, 0.86f, 0.06f, 14, 6, 0f, 0.5f) }
+        f.with(t(0f, 1.2f, 1.27f)) { ellipsoid(0f, 0f, 0f, 0.88f, 0.86f, 0.06f, 14, 6, 0f, 0.5f) }
         // angry window eyes with glowing pupils + brows
         for (s in floatArrayOf(-1f, 1f)) {
             f.paint(Pal.INK)
-            f.with(Xf.t(s * 1.45f, 2.55f, 1.31f).mul(Xf.rz(s * 0.3f))) { roundedBox(0f, 0f, 0f, 0.42f, 0.2f, 0.06f, 0.08f, 1) }
-            f.paint(FORT_GLOW, emi = 1.5f)
+            f.with(t(s * 1.45f, 2.55f, 1.31f).mul(Xf.rz(s * 0.3f))) { roundedBox(0f, 0f, 0f, 0.42f, 0.2f, 0.06f, 0.08f, 1) }
+            f.paint(fa.glow, emi = 1.5f)
             f.sphere(s * 1.36f, 2.5f, 1.36f, 0.12f, 8, 6)
-            f.paint(Pal.BROW)
-            f.with(Xf.t(s * 1.45f, 2.92f, 1.33f).mul(Xf.rz(-s * 0.35f))) { roundedBox(0f, 0f, 0f, 0.5f, 0.08f, 0.08f, 0.04f, 1) }
+            f.paint(fa.dark)
+            f.with(t(s * 1.45f, 2.92f, 1.33f).mul(Xf.rz(-s * 0.35f))) { roundedBox(0f, 0f, 0f, 0.5f, 0.08f, 0.08f, 0.04f, 1) }
         }
-        // overhanging crown band with crenellations all round
-        f.paint(FORT_STONE.scale(0.85f))
+        // overhanging crown band
+        f.paint(fa.stone.scale(0.85f))
         f.roundedBox(0f, 3.5f, 0f, 2.45f, 0.17f, 1.5f, 0.08f, 1)
-        f.paint(Pal.GOLD, emi = 0.1f)
+        f.paint(fa.accent, emi = 0.1f)
         f.roundedBox(0f, 3.33f, 1.49f, 2.4f, 0.04f, 0.04f, 0.02f, 1)
-        f.paint(FORT_WALL.scale(1.08f))
-        for (k in 0 until 6) {
-            val x = -2.1f + k * 0.84f
-            f.roundedBox(x, 3.85f, 1.25f, 0.24f, 0.2f, 0.22f, 0.06f, 1)
-            f.roundedBox(x, 3.85f, -1.25f, 0.24f, 0.2f, 0.22f, 0.06f, 1)
-        }
+        crenels(f, fa, 2.1f, 1.25f)
         // HP plaque on the crown (the HP number is drawn on it)
-        f.paint(Pal.GOLD, emi = 0.15f)
+        f.paint(fa.accent, emi = 0.15f)
         f.roundedBox(0f, 3.52f, 1.6f, 0.95f, 0.3f, 0.05f, 0.08f, 1)
         f.paint(Rgb.hex(0x120C22))
         f.roundedBox(0f, 3.52f, 1.64f, 0.86f, 0.23f, 0.04f, 0.06f, 1)
-        // grump emblem crystal + banner pole on the roof
-        f.paint(Rgb.hex(0x3A3F4E))
-        f.cylinder(0.05f, 3.6f, 5.4f, 6)
-        f.paint(FORT_GLOW, emi = 1.3f)
-        f.with(Xf.t(0f, 4.3f, 0.2f)) { ellipsoid(0f, 0f, 0f, 0.34f, 0.5f, 0.34f, 8, 6) }
-        f.paint(Pal.GOLD, emi = 0.2f)
-        f.with(Xf.t(0f, 4.3f, 0.2f).mul(Xf.rx(PI_F / 2))) { torus(0f, 0f, 0f, 0.42f, 0.05f, 16, 4) }
+        crownPiece(f, fa)
         f.bakeGroundAO(0f, 0.7f, 0.65f)
         return f.build()
     }
 
+    /** Battlements along the front and back edge of the keep crown, shaped per faction. */
+    private fun crenels(f: MeshForge, fa: Faction, halfX: Float, z: Float) {
+        for (k in 0 until 6) {
+            val x = -halfX + k * (halfX * 2f / 5f)
+            for (zz in floatArrayOf(z, -z)) when (fa.roof) {
+                RoofStyle.SPIKE -> { f.paint(fa.dark); f.with(t(x, 3.67f, zz)) { cone(0.13f, 0f, 0.55f, 5) } }
+                RoofStyle.BONE -> { f.paint(fa.accent); f.with(t(x, 3.67f, zz).mul(Xf.rz(if (k % 2 == 0) 0.25f else -0.25f))) { cone(0.08f, 0f, 0.5f, 5) } }
+                RoofStyle.NEST -> { f.paint(fa.stone.scale(1.1f)); f.with(t(x, 3.67f, zz)) { cylinder(0.12f, 0f, 0.42f, 6) }; f.with(t(x, 4.09f, zz)) { cone(0.12f, 0f, 0.14f, 6) } }
+                RoofStyle.CANDY -> { f.paint(if (k % 2 == 0) fa.roofColor else fa.accent); f.sphere(x, 3.82f, zz, 0.18f, 8, 5) }
+                RoofStyle.PAGODA -> { f.paint(fa.roofColor); f.with(t(x, 3.72f, zz)) { cone(0.22f, 0f, 0.22f, 4) } }
+                else -> { f.paint(fa.wall.scale(1.08f)); f.roundedBox(x, 3.85f, zz, 0.24f, 0.2f, 0.22f, 0.06f, 1) }
+            }
+        }
+    }
+
+    /** The emblem on top of the keep: tells the factions apart at a glance. */
+    private fun crownPiece(f: MeshForge, fa: Faction) {
+        val y = 3.67f
+        when (fa.roof) {
+            RoofStyle.SPIRE -> {
+                f.paint(Rgb.hex(0x3A3F4E)); f.cylinder(0.05f, 3.6f, 5.4f, 6)
+                f.paint(fa.glow, emi = 1.3f); f.with(t(0f, 4.3f, 0.2f)) { ellipsoid(0f, 0f, 0f, 0.34f, 0.5f, 0.34f, 8, 6) }
+                f.paint(fa.accent, emi = 0.2f); f.with(t(0f, 4.3f, 0.2f).mul(Xf.rx(PI_F / 2))) { torus(0f, 0f, 0f, 0.42f, 0.05f, 16, 4) }
+            }
+            RoofStyle.CRENEL -> { // square watchtower with a war banner
+                f.paint(fa.stone); f.roundedBox(0f, y + 0.6f, -0.2f, 0.6f, 0.6f, 0.6f, 0.06f, 1)
+                f.paint(fa.roofColor); f.with(t(0f, y + 1.2f, -0.2f)) { lathe(floatArrayOf(0.78f, 0f, 0.001f, 0.9f), 4, capBottom = true) }
+                f.paint(Rgb.hex(0xDADFE8)); f.cylinder(0.035f, y + 1.9f, y + 3.0f, 5)
+                f.paint(fa.roofColor); f.with(t(0f, 0f, -0.2f)) { wallQuad(0.03f, y + 2.45f, 0.75f, y + 2.95f, 0f) }
+                f.with(t(0f, 0f, -0.2f).mul(Xf.ry(PI_F))) { wallQuad(-0.75f, y + 2.45f, -0.03f, y + 2.95f, 0f) }
+            }
+            RoofStyle.ICE -> { // great ice crystal
+                f.paint(fa.wall.mix(Rgb.WHITE, 0.3f), emi = 0.35f)
+                f.with(t(0f, y + 0.9f, 0f).mul(Xf.rz(0.08f))) { lathe(floatArrayOf(0.001f, -0.9f, 0.42f, 0f, 0.001f, 1.5f), 6, capBottom = false) }
+                f.paint(fa.glow, emi = 1.0f)
+                for (s in floatArrayOf(-1f, 1f)) f.with(t(s * 0.55f, y + 0.5f, 0f).mul(Xf.rz(-s * 0.5f))) { lathe(floatArrayOf(0.001f, -0.4f, 0.18f, 0f, 0.001f, 0.7f), 5) }
+            }
+            RoofStyle.ONION -> { // golden onion dome
+                f.paint(fa.wall.scale(1.05f)); f.with(t(0f, y, 0f)) { cylinder(0.85f, 0f, 0.5f, 16) }
+                f.paint(fa.roofColor)
+                val g = f.vertexCount
+                f.with(t(0f, y + 0.5f, 0f)) { lathe(floatArrayOf(0.85f, 0f, 1.0f, 0.4f, 0.85f, 0.9f, 0.4f, 1.35f, 0.08f, 1.75f, 0.001f, 1.85f), 16, capBottom = true) }
+                f.gradientY(y + 0.5f, y + 2.35f, 0.85f, 1.2f, g)
+                f.paint(fa.accent, emi = 0.25f); f.cylinder(0.03f, y + 2.3f, y + 2.75f, 5); f.sphere(0f, y + 2.8f, 0f, 0.09f, 8, 5)
+            }
+            RoofStyle.SPIKE -> { // horned ember skull
+                f.paint(fa.dark); f.sphere(0f, y + 0.55f, 0.1f, 0.6f, 12, 8)
+                f.paint(fa.glow, emi = 1.6f); for (s in floatArrayOf(-1f, 1f)) f.sphere(s * 0.22f, y + 0.62f, 0.62f, 0.11f, 8, 5)
+                f.paint(fa.stone.scale(1.3f))
+                for (s in floatArrayOf(-1f, 1f)) f.with(t(s * 0.45f, y + 0.85f, 0.1f).mul(Xf.rz(-s * 0.9f))) { cone(0.16f, 0f, 0.9f, 6) }
+            }
+            RoofStyle.PAGODA -> { // two-tier pagoda pavilion
+                f.paint(fa.wall); f.roundedBox(0f, y + 0.45f, -0.1f, 0.75f, 0.45f, 0.75f, 0.06f, 1)
+                f.paint(fa.roofColor)
+                f.with(t(0f, y + 0.9f, -0.1f)) { lathe(floatArrayOf(1.35f, 0.05f, 1.15f, 0.18f, 0.6f, 0.5f, 0.001f, 0.6f), 4, capBottom = true) }
+                f.with(t(0f, y + 1.5f, -0.1f)) { lathe(floatArrayOf(0.85f, 0.03f, 0.7f, 0.12f, 0.35f, 0.38f, 0.001f, 0.45f), 4, capBottom = true) }
+                f.paint(fa.accent, emi = 0.25f); f.with(t(0f, y + 1.95f, -0.1f)) { cone(0.07f, 0f, 0.5f, 6) }
+            }
+            RoofStyle.BONE -> { // giant skull with glowing sockets
+                f.paint(fa.accent.mix(Rgb.WHITE, 0.4f)); f.ellipsoid(0f, y + 0.65f, 0.15f, 0.7f, 0.62f, 0.62f, 12, 8)
+                f.ellipsoid(0f, y + 0.18f, 0.45f, 0.42f, 0.2f, 0.3f, 10, 5)
+                f.paint(Pal.INK); for (s in floatArrayOf(-1f, 1f)) f.sphere(s * 0.25f, y + 0.7f, 0.66f, 0.15f, 8, 5)
+                f.paint(fa.glow, emi = 1.6f); for (s in floatArrayOf(-1f, 1f)) f.sphere(s * 0.25f, y + 0.7f, 0.74f, 0.07f, 6, 4)
+            }
+            RoofStyle.DISH -> { // radar dish + antenna
+                f.paint(fa.stone); f.with(t(0f, y, 0f)) { cylinder(0.5f, 0f, 0.4f, 12) }
+                f.paint(Rgb.hex(0xD8DEE8)); f.with(t(0f, y + 1.05f, 0f).mul(Xf.rx(-0.6f))) { ellipsoid(0f, 0f, 0f, 0.85f, 0.18f, 0.85f, 14, 5, 0f, 0.55f) }
+                f.paint(fa.dark); f.cylinder(0.05f, y + 0.4f, y + 2.4f, 6)
+                f.paint(fa.glow, emi = 1.6f); f.sphere(0f, y + 2.45f, 0f, 0.12f, 8, 5)
+                f.paint(fa.roofColor, emi = 0.9f); f.roundedBox(0f, y + 0.2f, 0.5f, 0.45f, 0.06f, 0.02f, 0.02f, 1)
+            }
+            RoofStyle.NEST -> { // ship mast with crow's nest and jolly flag
+                f.paint(fa.stone.scale(0.9f)); f.cylinder(0.09f, y, y + 3.2f, 6)
+                f.paint(fa.wall); f.with(t(0f, y + 2.2f, 0f)) { lathe(floatArrayOf(0.42f, 0f, 0.5f, 0.38f, 0.001f, 0.38f), 10, capBottom = true) }
+                f.paint(Rgb.hex(0x1E1A24)); f.with(t(0f, 0f, 0f)) { wallQuad(0.09f, y + 2.7f, 0.95f, y + 3.2f, 0f) }
+                f.with(Xf.ry(PI_F)) { wallQuad(-0.95f, y + 2.7f, -0.09f, y + 3.2f, 0f) }
+                f.paint(fa.accent); f.sphere(0.5f, y + 2.95f, 0.03f, 0.1f, 6, 4)
+            }
+            RoofStyle.CANDY -> { // big swirl lollipop
+                f.paint(fa.accent); f.cylinder(0.06f, y, y + 1.6f, 6)
+                f.paint(fa.roofColor); f.with(t(0f, y + 2.1f, 0f).mul(Xf.rx(PI_F / 2))) { cylinder(0.65f, -0.16f, 0.16f, 18) }
+                f.paint(fa.glow, emi = 0.25f)
+                for (r in floatArrayOf(0.25f, 0.5f)) f.with(t(0f, y + 2.1f, 0.17f)) { torus(0f, 0f, 0f, r, 0.05f, 16, 4) }
+            }
+        }
+    }
+
     /** Portcullis for the gate arch (drawn at the keep position, offset down when the gate is open). */
-    fun fortGate(): MeshData {
+    fun fortGate(fa: Faction = Factions.get(0)): MeshData = Citadels.gate(fa)
+
+    fun fortGateClassic(fa: Faction): MeshData {
         val f = MeshForge()
-        f.paint(Rgb.hex(0x2B2F3D))
+        f.paint(if (fa.roof == RoofStyle.NEST) fa.stone.scale(0.8f) else Rgb.hex(0x2B2F3D))
         for (k in 0 until 5) f.roundedBox(-0.7f + k * 0.35f, 1.15f, 1.29f, 0.05f, 0.75f, 0.05f, 0.02f, 1)
         for (k in 0 until 3) f.roundedBox(0f, 0.65f + k * 0.42f, 1.31f, 0.86f, 0.045f, 0.05f, 0.02f, 1)
-        f.paint(FORT_GLOW, emi = 1.0f)
-        for (k in 0 until 5) f.with(Xf.t(-0.7f + k * 0.35f, 0.38f, 1.29f).mul(Xf.rx(PI_F))) { cone(0.06f, 0f, 0.16f, 5) }
+        f.paint(fa.glow, emi = 1.0f)
+        for (k in 0 until 5) f.with(t(-0.7f + k * 0.35f, 0.38f, 1.29f).mul(Xf.rx(PI_F))) { cone(0.06f, 0f, 0.16f, 5) }
         return f.build()
     }
 
-    /** Spawner tower flanking the keep. */
-    fun fortTower(): MeshData {
+    /** Spawner tower flanking the keep: round or square body with the faction's roof. */
+    fun fortTower(fa: Faction = Factions.get(0)): MeshData = Citadels.tower(fa)
+
+    fun fortTowerClassic(fa: Faction): MeshData {
         val f = MeshForge()
-        f.paint(FORT_DARK)
-        f.cylinder(0.95f, 0f, 0.35f, 16)
-        f.paint(FORT_STONE)
+        val sq = fa.squareTowers
+        f.paint(fa.dark)
+        if (sq) f.roundedBox(0f, 0.17f, 0f, 0.95f, 0.17f, 0.95f, 0.08f, 1) else f.cylinder(0.95f, 0f, 0.35f, 16)
+        f.paint(fa.stone)
         val g0 = f.vertexCount
-        f.lathe(floatArrayOf(0.85f, 0.3f, 0.8f, 1.0f, 0.72f, 3.4f, 0.9f, 3.55f, 0.92f, 3.85f, 0.001f, 3.85f), 16, capBottom = false)
-        f.gradientY(0.3f, 3.85f, 0.8f, 1.12f, g0)
+        if (sq) {
+            f.roundedBox(0f, 2.0f, 0f, 0.76f, 1.7f, 0.76f, 0.1f, 1)
+            f.roundedBox(0f, 3.75f, 0f, 0.9f, 0.16f, 0.9f, 0.06f, 1)
+        } else f.lathe(floatArrayOf(0.85f, 0.3f, 0.8f, 1.0f, 0.72f, 3.4f, 0.9f, 3.55f, 0.92f, 3.85f, 0.001f, 3.85f), 16, capBottom = false)
+        f.gradientY(0.3f, 3.85f, 0.82f, 1.12f, g0)
         f.bakeGroundAO(0f, 0.9f, 0.68f)
-        // gold bands
-        f.paint(Pal.GOLD, emi = 0.12f)
-        for (y in floatArrayOf(1.0f, 2.3f)) f.with(Xf.t(0f, y, 0f).mul(Xf.rx(PI_F / 2))) { torus(0f, 0f, 0f, 0.79f - (y - 1f) * 0.03f, 0.045f, 18, 4) }
-        // machicolation teeth
-        f.paint(FORT_WALL.scale(1.05f))
-        for (k in 0 until 8) {
-            val a = k / 8f * 2 * PI_F
-            f.with(Xf.t(cos(a) * 0.86f, 4.0f, sin(a) * 0.86f)) { roundedBox(0f, 0f, 0f, 0.16f, 0.17f, 0.16f, 0.05f, 1) }
+        // accent bands
+        f.paint(fa.accent, emi = 0.12f)
+        for (y in floatArrayOf(1.0f, 2.3f)) {
+            if (sq) f.roundedBox(0f, y, 0f, 0.79f, 0.04f, 0.79f, 0.02f, 1)
+            else f.with(t(0f, y, 0f).mul(Xf.rx(PI_F / 2))) { torus(0f, 0f, 0f, 0.79f - (y - 1f) * 0.03f, 0.045f, 18, 4) }
+        }
+        // battlement teeth (domed and candy roofs sit on a plain rim)
+        if (fa.roof != RoofStyle.ONION && fa.roof != RoofStyle.CANDY && fa.roof != RoofStyle.PAGODA) {
+            f.paint(fa.wall.scale(1.05f))
+            for (k in 0 until 8) {
+                val a = k / 8f * 2 * PI_F
+                val rr = if (sq) 0.82f / maxOf(kotlin.math.abs(cos(a)), kotlin.math.abs(sin(a))).coerceAtLeast(0.7f) * 0.85f else 0.86f
+                f.with(t(cos(a) * rr, 4.0f, sin(a) * rr)) { roundedBox(0f, 0f, 0f, 0.16f, 0.17f, 0.16f, 0.05f, 1) }
+            }
         }
         // glowing slit windows (front and sides)
         for (a in floatArrayOf(PI_F / 2, PI_F / 2 - 0.9f, PI_F / 2 + 0.9f)) {
-            val x = cos(a) * 0.74f; val z = sin(a) * 0.74f
+            val rr = if (sq) 0.77f else 0.74f
+            val x = cos(a) * rr; val z = sin(a) * rr
             f.paint(Pal.INK)
-            f.with(Xf.t(x, 2.85f, z).mul(Xf.ry(PI_F / 2 - a))) { roundedBox(0f, 0f, 0f, 0.1f, 0.3f, 0.05f, 0.04f, 1) }
-            f.paint(FORT_GLOW, emi = 1.2f)
-            f.with(Xf.t(x * 1.03f, 2.8f, z * 1.03f).mul(Xf.ry(PI_F / 2 - a))) { roundedBox(0f, 0f, 0f, 0.05f, 0.2f, 0.03f, 0.02f, 1) }
+            f.with(t(x, 2.85f, z).mul(Xf.ry(PI_F / 2 - a))) { roundedBox(0f, 0f, 0f, 0.1f, 0.3f, 0.05f, 0.04f, 1) }
+            f.paint(fa.glow, emi = 1.2f)
+            f.with(t(x * 1.03f, 2.8f, z * 1.03f).mul(Xf.ry(PI_F / 2 - a))) { roundedBox(0f, 0f, 0f, 0.05f, 0.2f, 0.03f, 0.02f, 1) }
         }
-        // cone roof with glowing tip
-        f.paint(FORT_ROOF)
-        val g1 = f.vertexCount
-        f.lathe(floatArrayOf(1.08f, 3.95f, 0.98f, 4.12f, 0.5f, 4.95f, 0.1f, 5.55f, 0.001f, 5.6f), 16, capBottom = true)
-        f.gradientY(3.95f, 5.6f, 0.75f, 1.15f, g1)
-        f.paint(FORT_GLOW, emi = 1.3f)
-        f.sphere(0f, 5.68f, 0f, 0.15f, 8, 6)
+        towerRoof(f, fa, 0f, 3.95f, 0f, 1.0f, sq)
         return f.build()
+    }
+
+    /** Roof of a tower whose top rim is at [y] with radius [r] (square towers get 4-sided roofs). */
+    private fun towerRoof(f: MeshForge, fa: Faction, x: Float, y: Float, z: Float, r: Float, square: Boolean) {
+        val seg = if (square) 4 else 16
+        when (fa.roof) {
+            RoofStyle.SPIRE -> {
+                f.paint(fa.roofColor)
+                val g = f.vertexCount
+                f.with(t(x, y, z)) { lathe(floatArrayOf(r * 1.08f, 0f, r * 0.98f, 0.17f, r * 0.5f, 1.0f, r * 0.1f, 1.6f, 0.001f, 1.65f), seg, capBottom = true) }
+                f.gradientY(y, y + 1.65f, 0.75f, 1.15f, g)
+                f.paint(fa.glow, emi = 1.3f); f.sphere(x, y + 1.73f, z, 0.15f * r, 8, 6)
+            }
+            RoofStyle.CRENEL -> {
+                f.paint(fa.stone.scale(0.9f)); f.with(t(x, y, z)) { cylinder(r * 0.7f, 0f, 0.1f, seg) }
+                f.paint(Rgb.hex(0xDADFE8)); f.cylinder(0.03f, y, y + 1.3f, 5)
+                f.paint(fa.roofColor)
+                f.with(t(x, 0f, z)) { wallQuad(0.03f, y + 0.85f, 0.6f * r, y + 1.28f, 0f) }
+                f.with(t(x, 0f, z).mul(Xf.ry(PI_F))) { wallQuad(-0.6f * r, y + 0.85f, -0.03f, y + 1.28f, 0f) }
+            }
+            RoofStyle.ICE -> {
+                f.paint(fa.roofColor)
+                val g = f.vertexCount
+                f.with(t(x, y, z)) { lathe(floatArrayOf(r * 1.02f, 0f, r * 0.55f, 0.9f, r * 0.12f, 2.2f, 0.001f, 2.4f), 10, capBottom = true) }
+                f.gradientY(y, y + 2.4f, 0.8f, 1.25f, g)
+                f.paint(Rgb.WHITE); f.with(t(x, y + 0.05f, z).mul(Xf.rx(PI_F / 2))) { torus(0f, 0f, 0f, r * 0.98f, 0.1f, 14, 4) }
+                f.paint(fa.glow, emi = 1.2f); f.with(t(x, y + 2.4f, z)) { lathe(floatArrayOf(0.001f, 0f, 0.1f, 0.15f, 0.001f, 0.45f), 5) }
+            }
+            RoofStyle.ONION -> {
+                f.paint(fa.roofColor)
+                val g = f.vertexCount
+                f.with(t(x, y, z)) { lathe(floatArrayOf(r * 0.85f, 0f, r * 1.05f, 0.35f, r * 0.9f, 0.8f, r * 0.45f, 1.2f, r * 0.08f, 1.55f, 0.001f, 1.62f), seg, capBottom = true) }
+                f.gradientY(y, y + 1.62f, 0.85f, 1.2f, g)
+                f.paint(fa.accent, emi = 0.25f); f.cylinder(0.025f, y + 1.55f, y + 1.95f, 5); f.sphere(x, y + 2.0f, z, 0.08f, 6, 4)
+            }
+            RoofStyle.SPIKE -> {
+                f.paint(fa.dark); f.with(t(x, y, z)) { cylinder(r * 0.8f, 0f, 0.12f, seg) }
+                f.paint(fa.stone.scale(1.25f))
+                for (k in 0 until 6) {
+                    val a = k / 6f * 2 * PI_F
+                    f.with(t(x + cos(a) * r * 0.55f, y + 0.1f, z + sin(a) * r * 0.55f).mul(Xf.rz(-cos(a) * 0.3f)).mul(Xf.rx(sin(a) * 0.3f))) { cone(0.13f, 0f, 0.9f, 5) }
+                }
+                f.paint(fa.glow, emi = 1.5f); f.with(t(x, y + 0.13f, z).mul(Xf.rx(PI_F / 2))) { torus(0f, 0f, 0f, r * 0.55f, 0.05f, 12, 3) }
+            }
+            RoofStyle.PAGODA -> {
+                f.paint(fa.roofColor)
+                f.with(t(x, y, z)) { lathe(floatArrayOf(r * 1.4f, 0.05f, r * 1.15f, 0.2f, r * 0.55f, 0.55f, 0.001f, 0.62f), 4, capBottom = true) }
+                f.with(t(x, y + 0.6f, z)) { lathe(floatArrayOf(r * 0.95f, 0.03f, r * 0.75f, 0.14f, r * 0.35f, 0.4f, 0.001f, 0.46f), 4, capBottom = true) }
+                f.paint(fa.accent, emi = 0.25f); f.with(t(x, y + 1.04f, z)) { cone(0.06f, 0f, 0.45f, 5) }
+            }
+            RoofStyle.BONE -> {
+                f.paint(fa.roofColor)
+                f.with(t(x, y, z).mul(Xf.rz(0.12f))) { lathe(floatArrayOf(r * 1.05f, 0f, r * 0.6f, 0.8f, r * 0.15f, 1.6f, 0.001f, 1.75f), 7, capBottom = true) }
+                f.paint(fa.accent.mix(Rgb.WHITE, 0.4f))
+                for (k in 0 until 4) {
+                    val a = k / 4f * 2 * PI_F + 0.4f
+                    f.with(t(x + cos(a) * r * 0.75f, y + 0.25f, z + sin(a) * r * 0.75f).mul(Xf.rz(-cos(a) * 0.9f)).mul(Xf.rx(sin(a) * 0.9f))) { cone(0.07f, 0f, 0.55f, 5) }
+                }
+                f.sphere(x + 0.2f, y + 1.7f, z, 0.17f, 8, 5)
+            }
+            RoofStyle.DISH -> {
+                f.paint(fa.stone.scale(1.1f)); f.with(t(x, y, z)) { ellipsoid(0f, 0f, 0f, r * 0.85f, 0.55f, r * 0.85f, 12, 5, 0f, 0.5f) }
+                f.paint(fa.dark); f.cylinder(0.04f, y + 0.4f, y + 1.6f, 5)
+                f.paint(fa.glow, emi = 1.6f); f.sphere(x, y + 1.65f, z, 0.09f, 6, 4)
+                f.paint(fa.roofColor, emi = 1.0f); f.with(t(x, y + 0.08f, z).mul(Xf.rx(PI_F / 2))) { torus(0f, 0f, 0f, r * 0.86f, 0.035f, 14, 3) }
+            }
+            RoofStyle.NEST -> {
+                f.paint(fa.stone.scale(0.85f)); f.with(t(x, y, z)) { cylinder(0.08f, 0f, 1.5f, 6) }
+                f.paint(fa.wall); f.with(t(x, y + 0.9f, z)) { lathe(floatArrayOf(r * 0.38f, 0f, r * 0.45f, 0.3f, 0.001f, 0.3f), 8, capBottom = true) }
+                f.paint(fa.roofColor)
+                f.with(t(x, 0f, z)) { wallQuad(0.08f, y + 1.15f, 0.62f, y + 1.48f, 0f) }
+                f.with(t(x, 0f, z).mul(Xf.ry(PI_F))) { wallQuad(-0.62f, y + 1.15f, -0.08f, y + 1.48f, 0f) }
+            }
+            RoofStyle.CANDY -> {
+                f.paint(fa.accent); f.with(t(x, y, z)) { lathe(floatArrayOf(r * 0.95f, 0f, r * 1.05f, 0.18f, r * 0.6f, 0.4f, 0.001f, 0.45f), seg, capBottom = true) }
+                f.paint(fa.roofColor); f.sphere(x, y + 0.95f, z, r * 0.55f, 12, 8)
+                f.paint(fa.glow, emi = 0.2f); f.with(t(x, y + 0.95f, z).mul(Xf.rz(0.5f))) { torus(0f, 0f, 0f, r * 0.56f, 0.06f, 16, 4) }
+            }
+        }
     }
 
     /**
      * Citadel curtain wall behind the keep, spanning both banks (static, baked into the arena dressing).
      * Local origin at the wall centre, faces +z.
      */
-    fun citadelWall(f: MeshForge) {
+    fun citadelWall(f: MeshForge, fa: Faction = Factions.get(0)) = Citadels.wall(f, fa)
+
+    fun citadelWallClassic(f: MeshForge, fa: Faction) {
         val halfLen = 11f
         // wall body
-        f.paint(FORT_WALL.scale(0.95f))
+        f.paint(fa.wall.scale(0.95f))
         val g0 = f.vertexCount
         f.roundedBox(0f, 1.7f, 0f, halfLen, 1.7f, 0.85f, 0.18f, 2)
-        f.gradientY(0f, 3.4f, 0.72f, 1.08f, g0)
-        f.paint(FORT_DARK)
+        f.gradientY(0f, 3.4f, 0.74f, 1.08f, g0)
+        f.paint(fa.dark)
         f.roundedBox(0f, 0.25f, 0.15f, halfLen + 0.1f, 0.25f, 0.95f, 0.1f, 1)
-        // walkway cap + crenellations on the front edge
-        f.paint(FORT_STONE.scale(0.9f))
+        // walkway cap + battlements on the front edge
+        f.paint(fa.stone.scale(0.9f))
         f.roundedBox(0f, 3.45f, 0f, halfLen + 0.1f, 0.12f, 0.98f, 0.06f, 1)
-        f.paint(FORT_WALL.scale(1.1f))
         var x = -halfLen + 0.45f
-        while (x < halfLen) { f.roundedBox(x, 3.75f, 0.72f, 0.24f, 0.2f, 0.2f, 0.06f, 1); x += 0.9f }
+        var k = 0
+        while (x < halfLen) {
+            when (fa.roof) {
+                RoofStyle.SPIKE -> { f.paint(fa.dark); f.with(t(x, 3.57f, 0.72f)) { cone(0.12f, 0f, 0.5f, 5) } }
+                RoofStyle.CANDY -> { f.paint(if (k % 2 == 0) fa.roofColor else fa.accent); f.sphere(x, 3.72f, 0.72f, 0.17f, 6, 4) }
+                RoofStyle.NEST -> { f.paint(fa.stone.scale(1.1f)); f.with(t(x, 3.57f, 0.72f)) { cylinder(0.13f, 0f, 0.45f, 6) } }
+                else -> { f.paint(fa.wall.scale(1.1f)); f.roundedBox(x, 3.75f, 0.72f, 0.24f, 0.2f, 0.2f, 0.06f, 1) }
+            }
+            x += 0.9f; k++
+        }
         // brick rows on the face
         val rng = java.util.Random(11)
         for (row in 0 until 3) {
             var bx = -halfLen + 0.5f + (if (row % 2 == 0) 0f else 0.4f)
             while (bx < halfLen - 0.3f) {
-                f.paint(FORT_STONE.scale(0.88f + rng.nextFloat() * 0.25f))
+                f.paint(fa.stone.scale(0.88f + rng.nextFloat() * 0.25f))
                 f.roundedBox(bx, 0.85f + row * 0.85f, 0.86f, 0.34f, 0.3f, 0.04f, 0.05f, 1)
                 bx += 0.82f
             }
         }
-        // square towers and round corner bastions
+        // towers on the wall and corner bastions, all wearing the faction roof
         for (s in floatArrayOf(-1f, 1f)) {
-            f.paint(FORT_STONE)
+            f.paint(fa.stone)
             f.roundedBox(s * 6.4f, 2.4f, 0.1f, 0.95f, 2.4f, 1.05f, 0.14f, 1)
-            f.paint(Pal.GOLD, emi = 0.12f)
+            f.paint(fa.accent, emi = 0.12f)
             f.roundedBox(s * 6.4f, 4.86f, 0.1f, 1.05f, 0.08f, 1.15f, 0.04f, 1)
-            f.paint(FORT_ROOF)
-            f.with(Xf.t(s * 6.4f, 4.9f, 0.1f)) { lathe(floatArrayOf(1.05f, 0f, 0.6f, 0.6f, 0.001f, 1.2f), 4, capBottom = true) }
-            f.paint(FORT_GLOW, emi = 1.2f)
+            towerRoof(f, fa, s * 6.4f, 4.9f, 0.1f, 1.0f, true)
+            f.paint(fa.glow, emi = 1.2f)
             f.roundedBox(s * 6.4f, 3.3f, 1.16f, 0.12f, 0.35f, 0.03f, 0.03f, 1)
             // bastion
-            f.paint(FORT_STONE.scale(0.95f))
-            f.with(Xf.t(s * (halfLen + 0.4f), 0f, 0f)) { lathe(floatArrayOf(1.6f, 0f, 1.5f, 0.4f, 1.35f, 4.0f, 1.55f, 4.15f, 1.55f, 4.5f, 0.001f, 4.5f), 16) }
-            f.paint(FORT_ROOF)
-            f.with(Xf.t(s * (halfLen + 0.4f), 4.5f, 0f)) { lathe(floatArrayOf(1.75f, 0f, 1.6f, 0.2f, 0.7f, 1.2f, 0.001f, 2.1f), 16, capBottom = true) }
-            f.paint(FORT_GLOW, emi = 1.3f)
-            f.sphere(s * (halfLen + 0.4f), 6.7f, 0f, 0.18f, 8, 6)
+            f.paint(fa.stone.scale(0.95f))
+            if (fa.squareTowers) f.roundedBox(s * (halfLen + 0.4f), 2.25f, 0f, 1.45f, 2.25f, 1.45f, 0.12f, 1)
+            else f.with(t(s * (halfLen + 0.4f), 0f, 0f)) { lathe(floatArrayOf(1.6f, 0f, 1.5f, 0.4f, 1.35f, 4.0f, 1.55f, 4.15f, 1.55f, 4.5f, 0.001f, 4.5f), 16) }
+            towerRoof(f, fa, s * (halfLen + 0.4f), 4.5f, 0f, 1.6f, fa.squareTowers)
             // hanging banners (sway from the bottom)
             for (bxp in floatArrayOf(3.4f, 8.8f)) {
                 val bxx = s * bxp
-                f.paint(FORT_ROOF.scale(0.9f))
+                f.paint(fa.roofColor.scale(0.92f))
                 f.sway = 0f
                 val b = f.vertexCount
                 f.wallQuad(bxx - 0.42f, 1.0f, bxx + 0.42f, 3.25f, 0.9f)
                 f.swayByHeight(3.25f, 1.0f, 0.22f, b)
-                f.paint(Pal.GOLD, emi = 0.25f)
+                f.paint(fa.accent, emi = 0.25f)
                 val b2 = f.vertexCount
-                f.with(Xf.t(bxx, 2.4f, 0.91f)) { sphere(0f, 0f, 0f, 0.18f, 8, 4) }
+                f.with(t(bxx, 2.4f, 0.91f)) { sphere(0f, 0f, 0f, 0.18f, 8, 4) }
                 f.swayByHeight(3.25f, 1.0f, 0.12f, b2)
-                f.paint(Pal.GOLD, emi = 0.1f)
+                f.paint(fa.accent, emi = 0.1f)
                 f.roundedBox(bxx, 3.28f, 0.92f, 0.5f, 0.05f, 0.04f, 0.02f, 1)
             }
         }
         f.sway = 0f
     }
 
-    fun flag(): MeshData {
+    fun flag(fa: Faction = Factions.get(0)): MeshData {
         val f = MeshForge()
         f.paint(Rgb.hex(0xE0E0E0))
         f.cylinder(0.04f, 0f, 1.3f, 6)
-        f.paint(Pal.FOE)
+        f.paint(fa.roofColor)
         f.sway = 1f
         val b = f.vertexCount
         // cloth quad (double sided)
@@ -401,13 +576,13 @@ object Models {
         return f.build()
     }
 
-    fun rubble(): MeshData {
+    fun rubble(fa: Faction = Factions.get(0)): MeshData {
         val f = MeshForge()
         val rng = java.util.Random(3)
         for (k in 0 until 18) {
             val a = rng.nextFloat() * 2 * PI_F
             val r = rng.nextFloat() * 2.4f
-            f.paint(if (k % 3 == 0) FORT_ROOF else FORT_STONE.scale(0.8f + rng.nextFloat() * 0.3f))
+            f.paint(if (k % 3 == 0) fa.roofColor else fa.stone.scale(0.8f + rng.nextFloat() * 0.3f))
             f.rock(cos(a) * r, 0.15f + rng.nextFloat() * 0.25f, sin(a) * r * 0.6f, 0.35f + rng.nextFloat() * 0.35f, k + 11)
         }
         f.bakeGroundAO(0f, 0.6f, 0.65f)

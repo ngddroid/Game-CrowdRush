@@ -50,24 +50,31 @@ data class ThemeSpec(
     val coinCost: Int,
 ) {
     /**
-     * World variant (0..51): time of day (v % 4: day, sunset, midnight, storm) × colour mood (v / 4, 13 moods).
+     * World variant (0..51): time of day (v % 4: day, golden hour, morning, noon) × colour mood (v / 4, 13 moods).
      * Together with the 10 base themes this gives [Worlds.COUNT] = 520 distinct named worlds.
+     *
+     * Readability rule (like the genre leaders: bright sun, light sand-coloured play area, saturated units):
+     * every variant is a daylight scene and the track stays light and neutral, so troops and enemies always pop.
+     * Moods recolour terrain, sky and props; the track only gets a faint tint and is lifted into a bright band.
      */
     fun variant(v: Int): ThemeSpec {
         val vv = v.mod(Worlds.VARIANTS)
         val tod = timeOfDay(vv % 4)
         val mood = Worlds.MOODS[vv / 4]
-        val ground = { c: Rgb -> c.hueShift(mood.hue).saturate(mood.sat).scale(mood.light).let { Rgb(it.r.coerceIn(0f, 1f), it.g.coerceIn(0f, 1f), it.b.coerceIn(0f, 1f)) } }
-        val air = { c: Rgb -> c.hueShift(mood.skyHue).saturate(0.5f + mood.sat * 0.5f) }
+        val ground = { c: Rgb -> clamp01(c.hueShift(mood.hue).saturate(mood.sat).scale(mood.light)) }
+        val track = { c: Rgb -> Readability.track(c.hueShift(mood.hue * 0.25f).saturate(0.65f + 0.2f * mood.sat)) }
+        val air = { c: Rgb -> Readability.sky(c.hueShift(mood.skyHue).saturate(0.6f + mood.sat * 0.4f)) }
         return tod.copy(
             name = Worlds.name(id, vv),
             skyTop = air(tod.skyTop), skyBottom = air(tod.skyBottom), fog = air(tod.fog),
-            trackA = ground(tod.trackA), trackB = ground(tod.trackB), trackSide = ground(tod.trackSide), trim = tod.trim.hueShift(mood.hue * 0.6f),
-            terrainA = ground(tod.terrainA), terrainB = ground(tod.terrainB),
-            liquidA = tod.liquidA.hueShift(mood.skyHue), liquidB = tod.liquidB.hueShift(mood.skyHue),
+            trackA = track(tod.trackA), trackB = track(tod.trackB), trackSide = ground(tod.trackSide), trim = tod.trim.hueShift(mood.hue * 0.6f),
+            terrainA = Readability.terrain(ground(tod.terrainA)), terrainB = Readability.terrain(ground(tod.terrainB)),
+            liquidA = Readability.terrain(tod.liquidA.hueShift(mood.skyHue)), liquidB = clamp01(tod.liquidB.hueShift(mood.skyHue)),
             uiAccent = accentOf(Worlds.MOODS[vv / 4], uiAccent),
         )
     }
+
+    private fun clamp01(c: Rgb) = Rgb(c.r.coerceIn(0f, 1f), c.g.coerceIn(0f, 1f), c.b.coerceIn(0f, 1f))
 
     private fun accentOf(m: Worlds.Mood, base: Long): Long {
         if (m.hue == 0f) return base
@@ -75,71 +82,109 @@ data class ThemeSpec(
         return 0xFF000000L or ((c.r * 255).toLong() shl 16) or ((c.g * 255).toLong() shl 8) or (c.b * 255).toLong()
     }
 
+    /** All four times of day are bright daylight; they only shift warmth and saturation. */
     private fun timeOfDay(v: Int): ThemeSpec = when (v % 4) {
-        1 -> copy(
-            skyTop = skyTop.mix(Rgb.hex(0xFF8A5B), 0.35f), skyBottom = skyBottom.mix(Rgb.hex(0xFFD28A), 0.4f),
-            fog = fog.mix(Rgb.hex(0xFFC9A0), 0.35f), sun = sun.mix(Rgb.hex(0xFFB070), 0.4f),
-            ambSky = ambSky.mix(Rgb.hex(0xFFB38A), 0.25f), rim = rim.mix(Rgb.hex(0xFFD0A0), 0.4f),
+        1 -> copy( // golden hour: warm, low sun, still bright
+            skyTop = skyTop.mix(Rgb.hex(0xFF9A6B), 0.2f), skyBottom = skyBottom.mix(Rgb.hex(0xFFD8A0), 0.3f),
+            fog = fog.mix(Rgb.hex(0xFFD8B8), 0.25f), sun = sun.mix(Rgb.hex(0xFFC890), 0.3f),
+            ambSky = ambSky.mix(Rgb.hex(0xFFC8A8), 0.15f), rim = rim.mix(Rgb.hex(0xFFD8B0), 0.3f),
         )
-        2 -> copy(
-            skyTop = skyTop.mix(Rgb.hex(0x060818), 0.55f), skyBottom = skyBottom.mix(Rgb.hex(0x3A2E6E), 0.5f),
-            fog = fog.mix(Rgb.hex(0x6E5BB8), 0.35f), sun = sun.mix(Rgb.hex(0xB8B0FF), 0.35f).scale(0.92f),
-            ambSky = ambSky.mix(Rgb.hex(0x7A6BD8), 0.3f), ambGround = ambGround.scale(0.85f), rim = rim.mix(Rgb.hex(0x9FD8FF), 0.4f),
+        2 -> copy( // fresh morning: cooler, crisp
+            skyTop = skyTop.mix(Rgb.hex(0x5AB4FF), 0.25f), skyBottom = skyBottom.mix(Rgb.hex(0xE8F4FF), 0.3f),
+            fog = fog.mix(Rgb.hex(0xE8F2FF), 0.25f), sun = sun.mix(Rgb.hex(0xF4F8FF), 0.35f),
+            ambSky = ambSky.mix(Rgb.hex(0xD0E6FF), 0.25f), rim = rim.mix(Rgb.hex(0xE0F2FF), 0.3f),
         )
-        3 -> copy(
-            skyTop = skyTop.mix(Rgb.hex(0x0E2A2E), 0.4f), skyBottom = skyBottom.mix(Rgb.hex(0x4A8A8A), 0.45f),
-            fog = fog.mix(Rgb.hex(0x1E3A3E), 0.4f), sun = sun.mix(Rgb.hex(0xD8F4FF), 0.3f),
-            ambSky = ambSky.mix(Rgb.hex(0x6AA8B0), 0.3f), rim = rim.mix(Rgb.hex(0xA8F0FF), 0.4f),
+        3 -> copy( // tropical noon: punchier colours, high sun
+            skyTop = skyTop.saturate(1.15f), skyBottom = skyBottom.mix(Rgb.WHITE, 0.15f),
+            sun = sun.mix(Rgb.hex(0xFFFAEE), 0.4f), ambSky = ambSky.mix(Rgb.WHITE, 0.1f),
         )
         else -> this
     }
 }
 
+/** Colour guards that keep the play area readable whatever the mood (see [ThemeSpec.variant]). */
+object Readability {
+    fun lum(c: Rgb) = 0.299f * c.r + 0.587f * c.g + 0.114f * c.b
+
+    private fun lift(c: Rgb, min: Float, max: Float): Rgb {
+        val l = lum(c).coerceAtLeast(0.001f)
+        val target = l.coerceIn(min, max)
+        if (target == l) return clampRgb(c)
+        // scale toward the target; blend toward white when scaling alone would clip
+        val k = target / l
+        val s = Rgb(c.r * k, c.g * k, c.b * k)
+        val over = maxOf(s.r, s.g, s.b) - 1f
+        return clampRgb(if (over > 0f) s.mix(Rgb.WHITE, (over / (over + 1f)).coerceIn(0f, 1f)) else s)
+    }
+
+    private fun clampRgb(c: Rgb) = Rgb(c.r.coerceIn(0f, 1f), c.g.coerceIn(0f, 1f), c.b.coerceIn(0f, 1f))
+
+    /**
+     * Track: mid-light (luminance 0.50–0.68 before lighting, which brightens it ~25 %) and only mildly saturated, never violet like the enemy troops.
+     * Not white either: the player's squad is mostly white and must stand out against the ground.
+     */
+    fun track(c: Rgb): Rgb {
+        var t = lift(c, 0.5f, 0.68f)
+        val max = maxOf(t.r, t.g, t.b); val min = minOf(t.r, t.g, t.b)
+        val sat = if (max <= 0f) 0f else (max - min) / max
+        if (sat > 0.32f) t = t.saturate(0.32f / sat)
+        // purple-ish (blue and red both above green) → pull toward neutral so enemies never blend in
+        if (t.b > t.g + 0.04f && t.r > t.g + 0.02f) t = t.mix(Rgb(lum(t), lum(t), lum(t)), 0.6f)
+        return clampRgb(t)
+    }
+
+    /** Terrain and water around the track: never darker than a mid tone. */
+    fun terrain(c: Rgb): Rgb = lift(c, 0.34f, 0.9f)
+
+    /** Sky colours: daylight only (no black or night skies). */
+    fun sky(c: Rgb): Rgb = lift(c, 0.36f, 0.95f)
+}
+
 object Themes {
     private fun c(v: Long) = Rgb.hex(v)
 
-    // Dusk / night palettes: deep skies and dark tracks so the gold squad and violet enemies pop.
+    // Bright daylight battlefields with light, neutral tracks: the gold squad and the enemy colours pop on every map.
     val all: List<ThemeSpec> = listOf(
         // World 1: warm golden-hour island path with a turquoise sea (spec C2)
-        ThemeSpec(0, "Golden Isles", c(0x2E6FC9), c(0xFFC98A), c(0xF2D3A8), c(0xFFEBC8), c(0xA8C8F0), c(0x8A6A4A), c(0xFFE0B0),
-            Pattern.SAND, c(0xF0CF8C), c(0xD9A862), c(0xA8743E), c(0xFFC21A),
-            Pattern.GRASS, c(0x5DBB4E), c(0x469E3D), Pattern.WATER, c(0x2ED3D9), c(0x0E86B0),
+        ThemeSpec(0, "Golden Isles", c(0x3A86DA), c(0xFFD49A), c(0xF2D8B0), c(0xFFEFD0), c(0xB4D2F4), c(0x8A6E4E), c(0xFFE4B8),
+            Pattern.SAND, c(0xF2D394), c(0xDDB06C), c(0xA8743E), c(0xFFC21A),
+            Pattern.GRASS, c(0x62C251), c(0x4AA642), Pattern.WATER, c(0x34D8DE), c(0x1290B8),
             PropSet.PIRATE, Ambient.SPARKLES, 0, 0xFFFFC94D, 0, 0),
-        ThemeSpec(1, "Frosty Peaks", c(0x0B1838), c(0x4A78AE), c(0x24395E), c(0xE6F0FF), c(0x93B4E6), c(0x3A4A6E), c(0xBFE6FF),
-            Pattern.SNOW, c(0xB9CBE0), c(0x93A9C6), c(0x2E4466), c(0x7CF7FF),
-            Pattern.SNOW, c(0xA9BEDA), c(0x8299BA), Pattern.WATER, c(0x1C4E78), c(0x0B2A48),
+        ThemeSpec(1, "Frosty Peaks", c(0x4A9BE8), c(0xDCEEFF), c(0xD2E4F4), c(0xFFF8EE), c(0xBCDAFF), c(0x8A9CBA), c(0xE8F6FF),
+            Pattern.SNOW, c(0xEAF2FA), c(0xCCDCEC), c(0x7F98B8), c(0x3FC8F0),
+            Pattern.SNOW, c(0xF2F7FC), c(0xD4E2EE), Pattern.WATER, c(0x46C2E6), c(0x1C86C0),
             PropSet.FROST, Ambient.SNOW, 1, 0xFF7CD8FF, 30, 2500),
-        ThemeSpec(2, "Jungle Ruins", c(0x0B2628), c(0xD69A55), c(0x22403A), c(0xFFE7C0), c(0x86C2A6), c(0x2E3A24), c(0xFFE2A8),
-            Pattern.BRICKS, c(0x6A6150), c(0x52493B), c(0x3A3326), c(0xE9C46A),
-            Pattern.GRASS, c(0x2C7A3E), c(0x1F5A2E), Pattern.WATER, c(0x147A72), c(0x0A4A47),
+        ThemeSpec(2, "Jungle Ruins", c(0x3FA2DA), c(0xFFE6B4), c(0xE8E2C4), c(0xFFF2D4), c(0xBCDCCA), c(0x7C6C4A), c(0xFFEAB8),
+            Pattern.BRICKS, c(0xDECCA2), c(0xC6B286), c(0x8A7450), c(0xE9C46A),
+            Pattern.GRASS, c(0x6CC44C), c(0x52A83E), Pattern.WATER, c(0x32C8B6), c(0x14908A),
             PropSet.JUNGLE, Ambient.LEAVES, 2, 0xFF5BE38A, 80, 6000),
-        ThemeSpec(3, "Lava Forge", c(0x1A0C16), c(0xD9572E), c(0x4A1E22), c(0xFFC48A), c(0x7A4A66), c(0x40201A), c(0xFFB070),
-            Pattern.METAL, c(0x4A4048), c(0x352D35), c(0x251C24), c(0xFFB347),
-            Pattern.NOISE, c(0x3A2630), c(0x22161C), Pattern.LAVA, c(0xFFB02E), c(0xB8240F),
+        ThemeSpec(3, "Lava Forge", c(0x4C92D2), c(0xFFCC96), c(0xF2D4B6), c(0xFFEACC), c(0xDCC0B0), c(0x7C5C4A), c(0xFFD4A4),
+            Pattern.METAL, c(0xCEC2BA), c(0xB4A89E), c(0x6A4A40), c(0xFFB347),
+            Pattern.NOISE, c(0xB09080), c(0x947666), Pattern.LAVA, c(0xFFB82E), c(0xE0481C),
             PropSet.LAVA, Ambient.EMBERS, 0, 0xFFFF7A2F, 150, 12000),
-        ThemeSpec(4, "Neon City", c(0x05061A), c(0x2A1A66), c(0x15123A), c(0xD8DCFF), c(0x6A6CD8), c(0x1A1840), c(0x6BF4FF),
-            Pattern.NEON, c(0x0F1222), c(0x2EE6FF), c(0x141832), c(0x2EE6FF),
-            Pattern.NEON, c(0x0A0C1C), c(0xFF4FD8), Pattern.WATER, c(0x16184A), c(0x2C2C8A),
+        ThemeSpec(4, "Neon City", c(0x5E80F2), c(0xF2CCF8), c(0xE4DAF8), c(0xFFF6FF), c(0xCACCFF), c(0x8C8AB2), c(0xE2F8FF),
+            Pattern.TILES, c(0xDADFEA), c(0xC2CADA), c(0x5A6688), c(0x2EE6FF),
+            Pattern.TILES, c(0xBEC2E2), c(0xAAAED6), Pattern.WATER, c(0x52ACF2), c(0x2A70DA),
             PropSet.NEON, Ambient.SPARKS, 2, 0xFF2EE6FF, 250, 20000),
-        ThemeSpec(5, "Mushroom Grove", c(0x120C2A), c(0x6A4A8A), c(0x2A2246), c(0xFFE6F2), c(0x9A8AD0), c(0x2E2A3E), c(0xFFC8F0),
-            Pattern.STRIPES, c(0x4C4038), c(0x3C322C), c(0x2A221E), c(0xFFD2F4),
-            Pattern.GRASS, c(0x2E6A40), c(0x22543A), Pattern.WATER, c(0x24548A), c(0x112E5A),
+        ThemeSpec(5, "Mushroom Grove", c(0x6AAAF2), c(0xFFDCF2), c(0xF2E2F2), c(0xFFF6F8), c(0xDACAF2), c(0x8C7C6C), c(0xFFE2F4),
+            Pattern.STRIPES, c(0xEAD6BE), c(0xDAC2A6), c(0x9A7A60), c(0xFFB8E8),
+            Pattern.GRASS, c(0x7CCC5C), c(0x60B04A), Pattern.WATER, c(0x5CBAF2), c(0x2C7ACA),
             PropSet.MUSHROOM, Ambient.SPORES, 1, 0xFFE86BFF, 400, 30000),
-        ThemeSpec(6, "Steel Factory", c(0x1A1712), c(0xC9873A), c(0x3A3024), c(0xFFF0D6), c(0xB8A888), c(0x3A3226), c(0xFFE0A8),
-            Pattern.METAL, c(0x58627A), c(0x434C62), c(0xE0533F), c(0xFFD166),
-            Pattern.TILES, c(0x3A4458), c(0x2A3244), Pattern.STRIPES, c(0x0B6E5A), c(0x0A4E6E),
+        ThemeSpec(6, "Steel Factory", c(0x4A92DA), c(0xFFE8C4), c(0xEAE2D4), c(0xFFF6E4), c(0xCCD2DA), c(0x7C766A), c(0xFFEAC4),
+            Pattern.METAL, c(0xC8D0DC), c(0xAEB8C8), c(0xE0533F), c(0xFFD166),
+            Pattern.TILES, c(0xA0ACBE), c(0x8A96AA), Pattern.STRIPES, c(0x32BC9E), c(0x2090A2),
             PropSet.TOY, Ambient.CONFETTI, 2, 0xFFFFC94D, 600, 42000),
-        ThemeSpec(7, "Sky Fortress", c(0x161E4C), c(0xF0A05A), c(0x4A4466), c(0xFFF0D8), c(0xA8AEE0), c(0x4A4060), c(0xFFD8A8),
-            Pattern.STRIPES, c(0x3C4262), c(0x4A5276), c(0xE8B04A), c(0xFFE7A8),
-            Pattern.NOISE, c(0x5E6890), c(0x46506E), Pattern.NOISE, c(0x6A74A0), c(0x525C88),
+        ThemeSpec(7, "Sky Fortress", c(0x3E8EF2), c(0xFFE6CC), c(0xEAEEF8), c(0xFFF8EC), c(0xD2DEFF), c(0x8E8AAA), c(0xFFEACC),
+            Pattern.STRIPES, c(0xECE8F4), c(0xD8D4E6), c(0xE8B04A), c(0xFFE7A8),
+            Pattern.NOISE, c(0xF4F6FF), c(0xDCE2F4), Pattern.NOISE, c(0xD2DAF2), c(0xBAC6EA),
             PropSet.CLOUD, Ambient.SPARKLES, 1, 0xFFFFD34D, 850, 60000),
-        ThemeSpec(8, "Moon Base", c(0x03050F), c(0x1E2858), c(0x10162E), c(0xE6EEFF), c(0x6070B0), c(0x22263A), c(0x9FD8FF),
-            Pattern.METAL, c(0x5E6578), c(0x454C5E), c(0x2E3448), c(0x6BF4FF),
-            Pattern.NOISE, c(0x6A6F82), c(0x4A4E60), Pattern.NOISE, c(0x5A5E72), c(0x3E4254),
+        ThemeSpec(8, "Moon Base", c(0x4A62C8), c(0xB8B4F0), c(0xC4C4EA), c(0xFFFFFF), c(0xC0C8F2), c(0x7680A4), c(0xCCEEFF),
+            Pattern.METAL, c(0xD0D4DE), c(0xB6BCCA), c(0x4A5068), c(0x6BF4FF),
+            Pattern.NOISE, c(0xBCC0CC), c(0xA2A6B4), Pattern.NOISE, c(0xA8ACBC), c(0x8C90A2),
             PropSet.MOON, Ambient.STARS, 2, 0xFF6BF4FF, 1150, 80000),
-        ThemeSpec(9, "Pirate Cove", c(0x081A30), c(0xD9714A), c(0x1E3248), c(0xFFE8C8), c(0x88B0D0), c(0x3A3024), c(0xFFD2A0),
-            Pattern.BRICKS, c(0x6B4A30), c(0x55391F), c(0x3A2614), c(0xF2C46B),
-            Pattern.SAND, c(0x8A7550), c(0x6E5C3E), Pattern.WATER, c(0x0E5A7A), c(0x07324A),
+        ThemeSpec(9, "Pirate Cove", c(0x3A9CE8), c(0xFFDAAC), c(0xF2E2CA), c(0xFFF2DA), c(0xBCDAF2), c(0x8A765A), c(0xFFE2BC),
+            Pattern.BRICKS, c(0xDABA90), c(0xC6A274), c(0x7A5634), c(0xF2C46B),
+            Pattern.SAND, c(0xF2D8A2), c(0xDCC08A), Pattern.WATER, c(0x30D4DA), c(0x1088B2),
             PropSet.PIRATE, Ambient.BUBBLES, 0, 0xFF3FD0F0, 1500, 100000),
     )
 
@@ -153,7 +198,7 @@ object Themes {
     fun get(id: Int, variant: Int = 0): ThemeSpec = all[id.mod(all.size)].variant(variant)
 }
 
-/** 520 named worlds: 10 base battlefields × 4 times of day × 13 colour moods. Every level picks one at random. */
+/** 520 named worlds: 10 base battlefields × 4 daylight times × 13 colour moods. Every level picks one at random. */
 object Worlds {
     const val VARIANTS = 52
     const val COUNT = 10 * VARIANTS
@@ -171,7 +216,7 @@ object Worlds {
         Mood("Frost", 170f, 0f, 0.6f, 1.05f),
         Mood("Ember", -20f, -35f, 1.25f),
         Mood("Coral", -55f, 15f, 1.1f),
-        Mood("Shadow", 0f, 0f, 0.45f, 0.8f),
+        Mood("Pastel", 0f, 10f, 0.8f, 1.04f),
         Mood("Sunlit", 24f, 25f, 1.08f, 0.97f),
         Mood("Mystic", 280f, 60f, 1.2f),
     )
@@ -184,7 +229,6 @@ object Worlds {
         listOf("Factory", "Foundry", "Works", "Yard"), listOf("Fortress", "Citadel", "Heights", "Spire"),
         listOf("Base", "Outpost", "Basin", "Orbit"), listOf("Cove", "Harbor", "Bay", "Wreck"),
     )
-    private val TIME = listOf("", "Sunset", "Midnight", "Storm")
 
     fun name(base: Int, variant: Int): String {
         val b = base.mod(10); val v = variant.mod(VARIANTS)

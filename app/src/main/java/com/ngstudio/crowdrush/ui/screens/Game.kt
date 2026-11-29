@@ -47,6 +47,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -94,6 +95,8 @@ import com.ngstudio.crowdrush.ui.kit.pressable
 import com.ngstudio.crowdrush.ui.kit.rememberBob
 import com.ngstudio.crowdrush.ui.kit.rememberPulse
 import com.ngstudio.crowdrush.ui.theme.GC
+import com.ngstudio.crowdrush.ui.kit.CommanderBriefing
+import com.ngstudio.crowdrush.ui.kit.CommanderBadge
 import com.ngstudio.crowdrush.world.ArenaFeedback
 import com.ngstudio.crowdrush.world.ArenaScene
 import com.ngstudio.crowdrush.world.Themes
@@ -112,7 +115,8 @@ fun GameScreen(state: AppState, route: Route.Game) {
     var applied by remember(route) { mutableStateOf(false) }
     var banner by remember(route) { mutableStateOf<Pair<String, Color>?>(null) }
     var bannerId by remember(route) { mutableIntStateOf(0) }
-    var tutorial by remember(route) { mutableStateOf<String?>(null) }
+    // Commander briefings shown one after another (tutorial tips, new rival announcements)
+    var briefings by remember(route) { mutableStateOf(listOf<String>()) }
     var firedOnce by remember(route) { mutableStateOf(false) }
     var vignette by remember(route) { mutableIntStateOf(0) }
     var endCue by remember(route) { mutableIntStateOf(0) }
@@ -127,14 +131,19 @@ fun GameScreen(state: AppState, route: Route.Game) {
             scene = s
             val fam = Themes.get(s.bp.theme).musicFamily
             svc.music.play(if (s.bp.kind == LevelKind.BOSS) "music_boss" else listOf("music_game_a", "music_game_b", "music_game_c")[fam])
-            tutorial = tutorialText(s.bp.tutorial)
+            val queue = ArrayList<String>()
+            tutorialText(s.bp.tutorial)?.let { queue.add(it) }
+            if (level > 3 && com.ngstudio.crowdrush.world.Factions.isIntro(level)) {
+                val fa = s.faction
+                queue.add("New rival: *${fa.name}*! ${fa.motto}. Smash their citadel to win!")
+            }
+            briefings = queue
         }
     }
     LaunchedEffect(scene) { while (true) { withFrameNanos { }; frame++ } }
     // the battle also freezes behind popups (e.g. the debug watch-ad dialog for an empty power)
     LaunchedEffect(paused, outcome, state.popup) { state.engine.paused = paused || state.popup != null || (outcome != null && outcome?.won == false); svc.music.duck(paused) }
     DisposableEffect(Unit) { onDispose { if (state.popup is Popup.AdUnlock) state.popup = null } }
-    LaunchedEffect(tutorial) { if (tutorial != null) { delay(5200); tutorial = null } }
 
     // lifecycle: pause when the app goes to background
     val owner = LocalLifecycleOwner.current
@@ -173,7 +182,7 @@ fun GameScreen(state: AppState, route: Route.Game) {
             ArenaFeedback.CUE_GATE_UNLOCK -> { banner = "UNLOCKED!" to GC.Gold; bannerId++ }
             ArenaFeedback.CUE_COMBO -> { banner = "COMBO ×${c.value}!" to GC.Mint; bannerId++ }
             ArenaFeedback.CUE_SHIELD_HIT -> vignette++
-            ArenaFeedback.CUE_HERO_READY -> if (heroUnlocked && level == 6) tutorial = "Hero ready! Tap the glowing button to launch Gummo!"
+            ArenaFeedback.CUE_HERO_READY -> if (heroUnlocked && level == 6) briefings = briefings + "Hero ready! Tap the *glowing button* to launch Gummo!"
             // the end of a level must not be cancelled by later cues (shield hits keep arriving), so it gets its own effect
             ArenaFeedback.CUE_VICTORY -> if (endCue == 0) endCue = ArenaFeedback.CUE_VICTORY
             ArenaFeedback.CUE_DEFEAT -> if (endCue == 0) endCue = ArenaFeedback.CUE_DEFEAT
@@ -214,7 +223,7 @@ fun GameScreen(state: AppState, route: Route.Game) {
             })
         }
 
-        if (s == null) LoadingCurtain(level)
+        if (s == null) LoadingCurtain(level, profile.jelly.let { com.ngstudio.crowdrush.world.Catalog.jellies.getOrNull(it)?.color?.c() } ?: GC.Gold)
 
         if (hud != null && outcome == null) {
             // shield-hit vignette
@@ -287,9 +296,14 @@ fun GameScreen(state: AppState, route: Route.Game) {
         // banners
         banner?.let { (text, color) -> BannerPop(text, color, bannerId) }
 
-        // tutorial bubble
-        AnimatedVisibility(tutorial != null && outcome == null, enter = fadeIn() + scaleIn(initialScale = 0.7f), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
-            TutorialBubble(tutorial ?: "") { tutorial = null }
+        // Commander briefing under the HUD (never over the cannon or the power rack)
+        val current = briefings.firstOrNull()
+        if (current != null && outcome == null && s != null) {
+            Box(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 96.dp, start = 10.dp, end = 12.dp)) {
+                CommanderBriefing(current, Modifier.fillMaxWidth(), mood = if (current.startsWith("New rival")) 0 else 1, badge = 74.dp, textSize = 15.sp) {
+                    briefings = briefings.drop(1)
+                }
+            }
         }
 
         if (paused && outcome == null) PauseOverlay(state, onResume = { paused = false }, onRestart = { paused = false; state.play(level) }, onHome = { paused = false; leaveToHome(state) })
@@ -316,30 +330,51 @@ private fun leaveToHome(state: AppState) {
 }
 
 private fun tutorialText(c: TutorialCue?): String? = when (c) {
-    TutorialCue.AIM_AND_FIRE -> "Hold anywhere to fire! Drag left and right to aim your troops through the gate."
-    TutorialCue.CHOOSE_LANE -> "Bigger numbers make a bigger army! Aim for the ×3 gate."
-    TutorialCue.STOP_GRUMPS -> "Enemy troops incoming! Stop them before they reach your cannon."
-    TutorialCue.BURST_HOOP -> "Gold gates burst out extra troops. Keep hitting them!"
-    TutorialCue.SUGAR_RUSH -> "Gold Rush! Send troops into the vault for bonus coins!"
-    TutorialCue.HERO -> "Keep firing to charge your Hero, then tap the hero button to launch Gummo!"
-    TutorialCue.BUMPERS -> "Bumpers bounce troops around and moving gates slide — time your shots!"
-    TutorialCue.RED_HOOPS -> "Careful! Red gates shrink your army. Steer around them!"
-    TutorialCue.BRUTE -> "Brutes are tough! Focus your fire to bring them down."
-    TutorialCue.BOSS -> "Boss fight! Stop the Bubblegum Golem before it reaches your cannon!"
+    TutorialCue.AIM_AND_FIRE -> "Welcome, soldier! *Hold anywhere* to fire, then *drag* left and right to aim through the gate."
+    TutorialCue.CHOOSE_LANE -> "Bigger numbers make a bigger army! Aim for the *×3 gate*."
+    TutorialCue.STOP_GRUMPS -> "Enemy troops incoming! *Stop them* before they reach your cannon."
+    TutorialCue.BURST_HOOP -> "*Gold gates* burst out extra troops. Keep hitting them!"
+    TutorialCue.SUGAR_RUSH -> "*Gold Rush!* Send troops into the vault for bonus coins!"
+    TutorialCue.HERO -> "Keep firing to *charge your Hero*, then tap the hero button to launch Gummo!"
+    TutorialCue.BUMPERS -> "*Bumpers* bounce troops around and moving gates slide. Time your shots!"
+    TutorialCue.RED_HOOPS -> "Careful! *Red gates* shrink your army. Steer around them!"
+    TutorialCue.BRUTE -> "*Brutes* are tough! Focus your fire to bring them down."
+    TutorialCue.BOSS -> "Boss fight! Stop the *Bubblegum Golem* before it reaches your cannon!"
     null -> null
 }
 
 // ================================================================= HUD pieces
 
 @Composable
-private fun LoadingCurtain(level: Int) {
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF111A3A), GC.Night))), contentAlignment = Alignment.Center) {
-        val bob = rememberBob(8f, 900)
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Canvas(Modifier.size(190.dp).offset(y = bob.dp)) { drawCommander(size.width / 2, size.height / 2, size.minDimension * 0.9f, 0) }
-            GameText("LEVEL $level", 40.sp)
-            GameText(com.ngstudio.crowdrush.world.Worlds.spec(com.ngstudio.crowdrush.world.Worlds.forLevel(level)).name, 22.sp, color = GC.Gold, maxLines = 1)
-            BodyText("Deploying troops…", 16.sp, GC.Lilac)
+private fun LoadingCurtain(level: Int, squad: Color) {
+    val fa = remember(level) { com.ngstudio.crowdrush.world.Factions.forLevel(level) }
+    val foe = Color(fa.ui)
+    val world = remember(level) { com.ngstudio.crowdrush.world.Worlds.spec(com.ngstudio.crowdrush.world.Worlds.forLevel(level)).name }
+    val bob = rememberBob(6f, 900)
+    val pulse = rememberPulse(0.92f, 1.08f, 600)
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF14204A), GC.Night))), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 20.dp)) {
+            GameText("LEVEL $level", 44.sp)
+            GameText(world, 20.sp, color = GC.Gold, maxLines = 1)
+            Spacer(Modifier.height(26.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+                    Canvas(Modifier.size(140.dp, 120.dp).offset(y = bob.dp)) { drawSquad(size.width / 2, size.height * 0.62f, size.height * 0.95f, squad, 5) }
+                    GameText("YOUR LEGION", 17.sp, color = GC.Gold, maxLines = 1)
+                }
+                Box(Modifier.size(64.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }.background(Brush.radialGradient(listOf(GC.Red, GC.RedDeep)), CircleShape)
+                    .border(3.dp, GC.Ink, CircleShape), contentAlignment = Alignment.Center) { GameText("VS", 28.sp, outlineWidth = 2.dp) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+                    Canvas(Modifier.size(140.dp, 120.dp).offset(y = (-bob).dp)) { drawSquad(size.width / 2, size.height * 0.62f, size.height * 0.95f, Color(fa.suit.r, fa.suit.g, fa.suit.b), 5, enemy = true) }
+                    GameText(fa.name.uppercase(), 17.sp, color = foe, maxLines = 1)
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Box(Modifier.background(Color(0xB30A0E1C), RoundedCornerShape(16.dp)).border(1.5.dp, foe.copy(alpha = 0.7f), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                BodyText("\u201C${fa.motto}\u201D", 16.sp, GC.Cream, align = TextAlign.Center, maxLines = 2)
+            }
+            Spacer(Modifier.height(14.dp))
+            BodyText("Deploying troops…", 15.sp, GC.Lilac)
         }
     }
 }
@@ -365,11 +400,12 @@ private fun TargetBar(s: ArenaScene, tick: Int) {
                 Spacer(Modifier.width(8.dp)); GameText("+${h.vaultCoins}", 17.sp, color = GC.Gold, maxLines = 1, outlineWidth = 2.dp)
             }
             else -> {
-                Box(Modifier.size(24.dp).background(GC.Foe, CircleShape).border(2.dp, GC.Ink, CircleShape), contentAlignment = Alignment.Center) { Icon(if (h.isBoss) GameIcon.SWORDS else GameIcon.HOME, 15.dp) }
+                val foe = Color(h.factionColor)
+                Box(Modifier.size(24.dp).background(foe, CircleShape).border(2.dp, GC.Ink, CircleShape), contentAlignment = Alignment.Center) { Icon(if (h.isBoss) GameIcon.SWORDS else GameIcon.HOME, 15.dp) }
                 Spacer(Modifier.width(6.dp))
                 Column(Modifier.weight(1f)) {
                     if (h.isBoss) GameText(h.bossName, 13.sp, align = TextAlign.Start, maxLines = 1, outlineWidth = 2.dp, color = GC.PinkLight)
-                    CandyBar(h.targetHp / h.targetMax.toFloat().coerceAtLeast(1f), Modifier.fillMaxWidth(), fill = Color(0xFFB57BFF), fillDark = Color(0xFF6A22D8), height = 17.dp, label = formatNum(h.targetHp.toLong().coerceAtLeast(0)))
+                    CandyBar(h.targetHp / h.targetMax.toFloat().coerceAtLeast(1f), Modifier.fillMaxWidth(), fill = lerp(foe, Color.White, 0.25f), fillDark = lerp(foe, Color.Black, 0.25f), height = 17.dp, label = formatNum(h.targetHp.toLong().coerceAtLeast(0)))
                 }
             }
         }
@@ -518,18 +554,6 @@ private fun ShieldVignette(trigger: Int) {
     }
 }
 
-@Composable
-private fun TutorialBubble(text: String, onClose: () -> Unit) {
-    @Suppress("UNUSED_EXPRESSION") onClose
-    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 4.dp, end = 12.dp, bottom = 120.dp), verticalAlignment = Alignment.Bottom) {
-        val bob = rememberBob(4f, 1200)
-        Canvas(Modifier.size(108.dp).offset(y = bob.dp)) { drawCommander(size.width / 2, size.height / 2, size.minDimension * 0.95f, 0) }
-        Panel(Modifier.weight(1f).padding(bottom = 30.dp), corner = 20.dp, border = GC.Gold) {
-            BodyText(text, 16.sp, Color.White, Modifier.padding(14.dp), maxLines = 4)
-        }
-    }
-}
-
 // ================================================================= overlays
 
 @Composable
@@ -594,10 +618,12 @@ private fun VictoryOverlay(state: AppState, o: Outcome, onNext: () -> Unit, onHo
             }
         }
         val bob = rememberBob(8f, 700)
-        Canvas(Modifier.size(190.dp).offset(y = bob.dp)) { drawCommander(size.width / 2, size.height / 2, size.minDimension * 0.92f, 1) }
+        CommanderBadge(Modifier.size(170.dp).offset(y = bob.dp), mood = 1)
         Panel(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 GameText("LEVEL ${o.result.level} COMPLETE", 20.sp, color = GC.Lilac, maxLines = 1)
+                val beaten = remember(o.result.level) { com.ngstudio.crowdrush.world.Factions.forLevel(o.result.level) }
+                if (o.result.kind != LevelKind.BONUS) BodyText("${beaten.name} defeated!", 14.sp, Color(beaten.ui))
                 if (o.result.level < Balance.MAX_LEVEL) {
                     val next = com.ngstudio.crowdrush.world.Worlds.spec(com.ngstudio.crowdrush.world.Worlds.forLevel(o.result.level + 1))
                     BodyText("Next battlefield: ${next.name}", 13.sp, Color(next.uiAccent))
@@ -645,7 +671,7 @@ private fun DefeatOverlay(state: AppState, o: Outcome, s: ArenaScene?, onRevive:
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Ribbon("SO CLOSE!", color = GC.Red, dark = GC.RedDeep, textSize = 32.sp)
-        Canvas(Modifier.size(190.dp)) { drawCommander(size.width / 2, size.height / 2, size.minDimension * 0.92f, 2) }
+        CommanderBadge(Modifier.size(170.dp), mood = 2)
         Panel(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 val left = s?.hud?.let { (it.targetHp * 100f / it.targetMax.coerceAtLeast(1)).toInt() } ?: 0

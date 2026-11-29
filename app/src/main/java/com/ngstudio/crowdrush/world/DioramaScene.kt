@@ -1,6 +1,5 @@
 package com.ngstudio.crowdrush.world
 
-import android.opengl.GLES30.*
 import com.ngstudio.crowdrush.engine.Camera
 import com.ngstudio.crowdrush.engine.DecalField
 import com.ngstudio.crowdrush.engine.GpuMesh
@@ -21,7 +20,11 @@ import kotlin.math.sin
  * Home-screen showcase: the equipped Blaster on a themed island with a hopping jelly squad,
  * a few grumplings watching from afar, scenery and a slowly orbiting camera.
  */
-class DioramaScene(private val kit: RenderKit, private val bank: MeshBank, val theme: ThemeSpec, var cos: Cosmetics) {
+class DioramaScene(private val kit: RenderKit, private val bank: MeshBank, val theme: ThemeSpec, var cos: Cosmetics, rival: Int = 0) {
+    /** Scouts of the player's next rival watch from a far island. */
+    var rival: Int = rival
+        set(v) { field = v; scouts = bank.grump(Factions.get(v)) }
+    private var scouts = bank.grump(Factions.get(rival))
     private val cam = Camera()
     private val light = Lighting()
     private val particles = ParticleField(600)
@@ -113,7 +116,7 @@ class DioramaScene(private val kit: RenderKit, private val bank: MeshBank, val t
 
     fun draw() {
         bank.clearAll(); flats.clear(); partA.clear(); partAdd.clear()
-        glEnable(GL_DEPTH_TEST); glEnable(GL_CULL_FACE)
+        kit.begin3D()
         kit.drawSky(light)
         kit.beginGround(cam, light)
         kit.groundPattern(theme.liquidPattern, theme.liquidA, theme.liquidB); water.draw()
@@ -163,12 +166,12 @@ class DioramaScene(private val kit: RenderKit, private val bank: MeshBank, val t
         for (k in 0 until 4) {
             val a = -2.2f + k * 0.3f
             val x = cos(a) * 11f; val z = sin(a) * 11f
-            LitInstance.putYaw(bank.grump, x, -0.9f + 0.0f, z, 1.8f, kotlin.math.atan2(x, z), phase = k.toFloat(), amp = 0.25f, type = 7f)
+            LitInstance.putYaw(scouts, x, -0.9f + 0.0f, z, 1.8f, kotlin.math.atan2(x, z), phase = k.toFloat(), amp = 0.25f, type = 7f)
         }
 
         kit.litMaterial(0.5f, 0f, edge = 0.25f); bank.vehicleBody(skin, veh).draw(); bank.rotor.draw()
         kit.litMaterial(0.15f, 0f); bank.wheel.draw()
-        kit.litMaterial(0.32f, 0.08f, edge = 0.42f); bank.grump.draw()
+        kit.litMaterial(0.32f, 0.08f, edge = 0.42f); scouts.draw()
         kit.litMaterial(0.38f, 0.1f, edge = 0.42f); hb.draw(); bank.hero(heroT).draw()
 
         kit.drawFlat(cam, flats)

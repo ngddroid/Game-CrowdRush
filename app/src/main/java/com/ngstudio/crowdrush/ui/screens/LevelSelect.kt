@@ -64,6 +64,7 @@ import com.ngstudio.crowdrush.ui.kit.TextButton3D
 import com.ngstudio.crowdrush.ui.kit.pressable
 import com.ngstudio.crowdrush.ui.kit.rememberPulse
 import com.ngstudio.crowdrush.ui.theme.GC
+import com.ngstudio.crowdrush.ui.kit.horizontalEdgeFade
 import com.ngstudio.crowdrush.world.Themes
 import com.ngstudio.crowdrush.world.Worlds
 import kotlinx.coroutines.launch
@@ -110,7 +111,7 @@ fun LevelSelectScreen(state: AppState) {
                 RoundButton(GameIcon.MAP, style = Btn.PURPLE) { state.go(Route.Map) }
             }
             // world chips
-            LazyRow(state = chips, contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(Modifier.horizontalEdgeFade(), state = chips, contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items((0 until worlds).toList()) { w ->
                     val sel = w == world
                     val open = p.isUnlocked(w * perWorld + 1) || (w * perWorld + 1..minOf(Balance.MAX_LEVEL, (w + 1) * perWorld)).any { it in p.adUnlocked }
