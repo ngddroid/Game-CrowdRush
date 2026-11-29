@@ -54,8 +54,22 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Open the folder in Android Studio as a normal Gradle project; there is a single module, `:app`.
-The project is **not under git** yet — backups are zip files in `/Volumes/Work/Raj/backup`. Running `git init`
-before the next change is strongly recommended.
+The project is under git (branch `main`); older zip backups are in `/Volumes/Work/Raj/backup`.
+
+### Test APK
+Testers get the **debug** APK (Godot renderer, debug tools and the simulated-ad FREE buttons enabled).
+Build it and copy it to the shared test folder with the commit in the name:
+
+```bash
+./gradlew :app:assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk "/Volumes/Work/Raj/test apk/CrowdRush-1.0.0-debug-$(git rev-parse --short HEAD).apk"
+```
+
+| Date | File | Built from | Size | Notes |
+|---|---|---|---|---|
+| 29 Nov 2026 | `/Volumes/Work/Raj/test apk/CrowdRush-1.0.0-debug-fe0bb1a.apk` | commit `fe0bb1a` | 53.3 MB | Godot renderer, bright worlds, 10 rival citadels, Commander briefings. Tested on Realme RMX5313 and Samsung SM-A076B. |
+
+Release APKs are not shared with testers (`assembleRelease` is still signed with the debug key — see
+[Release checklist](#release-checklist)).
 
 ---
 
