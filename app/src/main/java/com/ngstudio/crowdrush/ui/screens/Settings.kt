@@ -172,7 +172,7 @@ fun SettingsScreen(state: AppState) {
                 SectionHeader("ABOUT")
                 Panel(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TextButton3D("Terms of Service", Modifier.fillMaxWidth().height(56.dp), Btn.BLUE, 19.sp, icon = GameIcon.DOC) { state.go(Route.Legal("terms")) }
+                        TextButton3D("Terms & Conditions", Modifier.fillMaxWidth().height(56.dp), Btn.BLUE, 19.sp, icon = GameIcon.DOC) { state.go(Route.Legal("terms")) }
                         TextButton3D("Privacy Policy", Modifier.fillMaxWidth().height(56.dp), Btn.BLUE, 19.sp, icon = GameIcon.SHIELD) { state.go(Route.Legal("privacy")) }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             TextButton3D("Rate Us", Modifier.weight(1f).height(56.dp), Btn.GOLD, 18.sp, icon = GameIcon.STAR) {
@@ -220,13 +220,13 @@ fun LegalScreen(state: AppState, page: String) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp).pointerInput(Unit) { detectHorizontalDragGestures { _, _ -> } }, verticalAlignment = Alignment.CenterVertically) {
             RoundButton(GameIcon.BACK) { state.back() }
             Spacer(Modifier.width(12.dp))
-            GameText(if (page == "terms") "Terms of Service" else "Privacy Policy", 24.sp, Modifier.weight(1f), align = TextAlign.Start, maxLines = 1)
+            GameText(if (page == "terms") "Terms & Conditions" else "Privacy Policy", 24.sp, Modifier.weight(1f), align = TextAlign.Start, maxLines = 1)
             Icon(if (page == "terms") GameIcon.DOC else GameIcon.SHIELD, 34.dp)
         }
         Box(Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 8.dp).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))) {
             AndroidView(factory = { c ->
                 WebView(c).apply {
-                    setBackgroundColor(android.graphics.Color.parseColor("#2A1257"))
+                    setBackgroundColor(android.graphics.Color.parseColor("#0A0E1C"))
                     settings.javaScriptEnabled = false
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
@@ -238,7 +238,8 @@ fun LegalScreen(state: AppState, page: String) {
                             return true
                         }
                     }
-                    loadUrl("file:///android_asset/legal/$page.html")
+                    // same files as the website (assets/legal): privacy_policy.html, terms_conditions.html, index.html
+                    loadUrl("file:///android_asset/legal/" + (if (page == "terms") "terms_conditions" else "privacy_policy") + ".html")
                 }
             }, modifier = Modifier.fillMaxSize())
         }

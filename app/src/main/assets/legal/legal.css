@@ -1,215 +1,438 @@
+/* Legion Rush: Crowd Army War - website styles (home, Privacy Policy, Terms & Conditions).
+   Fully local: no network resources and no JavaScript. The same folder is shown inside the app
+   (assets/legal) and can be uploaded as the website.
+   Same layout as the NG Studio Spiral Smash site, in Legion Rush's army navy, gold and battle red. */
+
 @font-face {
-  font-family: "Lilita One";
-  src: url("fonts/lilita_one.ttf") format("truetype");
-  font-weight: normal;
+  font-family: 'Fredoka';
+  src: url('fonts/fredoka.ttf') format('truetype');
+  font-weight: 300 700;
   font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --sky-1: #F2F6FF;
+  --sky-2: #DCE5F8;
+  --royal: #14204A;
+  --royal-2: #2B4FA8;
+  --midnight: #0A0E1C;
+  --gold: #FFC23D;
+  --gold-light: #FFE08A;
+  --gold-deep: #C98A1A;
+  --coral: #E8483F;
+  --teal: #2EC4B6;
+  --purple: #4C7BE0;
+  --magenta: #C8302A;
+  --paper: #FFFDF8;
+  --paper-2: #ECF1FF;
+  --ink: #14204A;
+  --ink-soft: #4C587A;
+  --link: #2456C8;
+  --link-visited: #8A3A5C;
+  --card-shadow: 0 3px 0 rgba(20, 32, 74, 0.14), 0 10px 22px rgba(20, 32, 74, 0.14);
+  --rule: rgba(20, 32, 74, 0.12);
 }
 
 * { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 
 body {
   margin: 0;
-  padding: 16px 16px 32px;
   min-height: 100vh;
-  background: #2A1257;
-  background: linear-gradient(160deg, #2A1257 0%, #4B1FA0 100%);
-  background-attachment: fixed;
-  color: #2B1A4F;
-  font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: 16px;
-  line-height: 1.55;
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 15.5px;
+  line-height: 1.6;
+  background-color: var(--sky-2);
+  background-image:
+    radial-gradient(circle at 15% 0, rgba(255, 194, 61, 0.22) 0, rgba(255, 194, 61, 0) 260px),
+    radial-gradient(circle at 90% 30%, rgba(76, 123, 224, 0.14) 0, rgba(76, 123, 224, 0) 280px),
+    linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 100%);
+  background-repeat: no-repeat;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
 }
 
-.wrap { max-width: 720px; margin: 0 auto; }
-
-a { color: #7B4DFF; font-weight: 600; text-decoration: underline; }
-
-/* Hero */
-.hero {
-  position: relative;
-  overflow: hidden;
-  text-align: center;
-  padding: 36px 20px 30px;
-  margin-bottom: 16px;
-  border-radius: 18px;
-  color: #fff;
-  background:
-    radial-gradient(circle at 12% 22%, rgba(255,201,60,0.55) 0, rgba(255,201,60,0.55) 26px, transparent 27px),
-    radial-gradient(circle at 88% 18%, rgba(255,105,180,0.50) 0, rgba(255,105,180,0.50) 38px, transparent 39px),
-    radial-gradient(circle at 78% 85%, rgba(94,234,212,0.45) 0, rgba(94,234,212,0.45) 30px, transparent 31px),
-    radial-gradient(circle at 20% 88%, rgba(255,255,255,0.22) 0, rgba(255,255,255,0.22) 22px, transparent 23px),
-    radial-gradient(circle at 50% 8%, rgba(255,255,255,0.14) 0, rgba(255,255,255,0.14) 14px, transparent 15px),
-    linear-gradient(135deg, #6A35D6 0%, #8F5BFF 100%);
-  border-bottom: 5px solid #FFC93C;
-  box-shadow: 0 8px 22px rgba(10, 0, 40, 0.45);
+.page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 20px 16px 28px;
 }
 
-.hero h1 {
-  position: relative;
-  margin: 0 0 6px;
-  font-family: "Lilita One", "Arial Rounded MT Bold", Impact, sans-serif;
-  font-weight: normal;
-  font-size: 44px;
-  line-height: 1.1;
-  letter-spacing: 0.5px;
-  color: #fff;
-  text-shadow:
-    -2px -2px 0 #2A1257, 2px -2px 0 #2A1257, -2px 2px 0 #2A1257, 2px 2px 0 #2A1257,
-    0 -2px 0 #2A1257, 0 2px 0 #2A1257, -2px 0 0 #2A1257, 2px 0 0 #2A1257,
-    0 5px 0 #2A1257;
-}
+/* ---------- Typography ---------- */
 
-.hero .game {
-  position: relative;
-  margin: 0;
-  font-family: "Lilita One", "Arial Rounded MT Bold", sans-serif;
-  font-size: 20px;
-  color: #FFE08A;
-  text-shadow: 0 2px 0 #2A1257;
-}
-
-.hero .date {
-  position: relative;
-  display: inline-block;
-  margin: 14px 0 0;
-  padding: 4px 14px;
-  border-radius: 999px;
-  background: rgba(42, 18, 87, 0.55);
-  color: #fff;
-  font-size: 15px;
+h1, h2, h3, .brand, .toc-title, .footer-title, .powered-label {
+  font-family: 'Fredoka', 'Arial Rounded MT Bold', -apple-system, Roboto, sans-serif;
   font-weight: 600;
+  letter-spacing: 0.2px;
 }
 
-/* Cards */
-.card {
-  background: #F6F1FF;
+p { margin: 0 0 0.8em; }
+p:last-child { margin-bottom: 0; }
+
+ul {
+  margin: 0.2em 0 0.9em;
+  padding-left: 1.25em;
+}
+ul:last-child { margin-bottom: 0; }
+li { margin-bottom: 0.35em; }
+li::marker { color: var(--coral); }
+
+strong { color: var(--ink); font-weight: 650; }
+
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:visited { color: var(--link-visited); }
+
+.url {
+  font-family: ui-monospace, 'Roboto Mono', Menlo, monospace;
+  font-size: 0.86em;
+  word-break: break-all;
+  color: var(--ink-soft);
+}
+
+/* ---------- Hero: night-sky banner ---------- */
+
+.sign {
+  position: relative;
+  margin: 6px 4px 22px;
+  padding: 24px 18px 20px;
+  text-align: center;
   border-radius: 18px;
-  border-top: 5px solid #FFC93C;
-  padding: 20px 18px;
-  margin-bottom: 16px;
-  box-shadow: 0 6px 18px rgba(10, 0, 40, 0.35);
+  border: 3px solid var(--gold);
+  background-color: var(--royal);
+  background-image:
+    radial-gradient(circle at 50% -20%, rgba(255, 224, 138, 0.38) 0, rgba(255, 224, 138, 0) 60%),
+    radial-gradient(circle at 12% 74%, rgba(255, 255, 255, 0.9) 0 1.5px, rgba(255, 255, 255, 0) 2.5px),
+    radial-gradient(circle at 22% 30%, rgba(255, 243, 176, 0.9) 0 1.5px, rgba(255, 243, 176, 0) 2.5px),
+    radial-gradient(circle at 80% 26%, rgba(255, 255, 255, 0.85) 0 1.2px, rgba(255, 255, 255, 0) 2.2px),
+    radial-gradient(circle at 88% 78%, rgba(189, 244, 255, 0.9) 0 1.5px, rgba(189, 244, 255, 0) 2.5px),
+    radial-gradient(circle at 8% 100%, rgba(200, 48, 42, 0.55) 0, rgba(200, 48, 42, 0) 55%),
+    linear-gradient(180deg, #3C6BD6 0%, var(--royal-2) 40%, var(--royal) 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 224, 138, 0.35),
+    0 4px 0 var(--gold-deep),
+    0 12px 26px rgba(20, 32, 74, 0.35);
+}
+
+/* little world emblems in the corners */
+.suit {
+  position: absolute;
+  font-size: 16px;
+  line-height: 1;
+  opacity: 0.9;
+}
+.suit.tl { top: 10px; left: 12px; }
+.suit.tr { top: 10px; right: 12px; }
+.suit.bl { bottom: 10px; left: 12px; }
+.suit.br { bottom: 10px; right: 12px; }
+
+.brand {
+  display: inline-block;
+  margin: 0 0 4px;
+  padding: 3px 14px;
+  font-size: 15px;
+  color: var(--royal);
+  background: linear-gradient(180deg, var(--gold-light), var(--gold));
+  border: 2px solid var(--gold-deep);
+  border-radius: 999px;
+  box-shadow: 0 2px 0 var(--gold-deep);
+  letter-spacing: 0.5px;
+}
+
+.sign h1 {
+  margin: 10px 0 8px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.12;
+  color: var(--gold-light);
+  text-shadow:
+    -2px -2px 0 var(--midnight),
+     2px -2px 0 var(--midnight),
+    -2px  2px 0 var(--midnight),
+     2px  2px 0 var(--midnight),
+     0    4px 0 rgba(0, 0, 0, 0.55);
+}
+
+.effective {
+  display: inline-block;
+  margin: 4px 0 0;
+  padding: 3px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #EEF3FF;
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: 8px;
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  position: relative;
+  margin: 0 0 16px;
+  padding: 16px 16px 16px 18px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 40%),
+    var(--paper);
+  border-radius: 16px;
+  border-left: 6px solid var(--gold);
+  box-shadow: var(--card-shadow);
+  scroll-margin-top: 12px;
 }
 
 .card h2 {
   display: flex;
   align-items: center;
+  gap: 10px;
   margin: 0 0 10px;
-  font-family: "Lilita One", "Arial Rounded MT Bold", sans-serif;
-  font-weight: normal;
-  font-size: 24px;
+  font-size: 21px;
   line-height: 1.2;
-  color: #4B1FA0;
+  color: var(--royal);
 }
 
-.card h2 .num {
+.card h3 {
+  margin: 14px 0 6px;
+  font-size: 17px;
+  color: var(--magenta);
+}
+
+/* gold star badge */
+.badge {
   flex: 0 0 auto;
-  display: inline-block;
-  min-width: 32px;
-  height: 32px;
-  margin-right: 10px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: #7B4DFF;
-  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
   font-size: 18px;
-  line-height: 32px;
-  text-align: center;
-  box-shadow: 0 2px 0 #4B1FA0;
-}
-
-.card:nth-of-type(4n+2) h2 .num { background: #FF6FB1; box-shadow: 0 2px 0 #B8337A; }
-.card:nth-of-type(4n+3) h2 .num { background: #1FB8A0; box-shadow: 0 2px 0 #0F7F6D; }
-.card:nth-of-type(4n+4) h2 .num { background: #F08A1C; box-shadow: 0 2px 0 #A85A05; }
-
-.card p { margin: 0 0 10px; }
-.card p:last-child { margin-bottom: 0; }
-.card ul { margin: 0 0 10px; padding-left: 22px; }
-.card li { margin-bottom: 6px; }
-
-/* Table of contents */
-.toc h2 { margin-bottom: 12px; }
-.toc ol {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: toc;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 4px 16px;
-}
-.toc li { counter-increment: toc; margin: 0; }
-.toc li a {
-  display: block;
-  padding: 7px 4px;
-  text-decoration: none;
-}
-.toc li a::before {
-  content: counter(toc);
-  display: inline-block;
-  min-width: 26px;
-  height: 26px;
-  margin-right: 10px;
-  border-radius: 999px;
-  background: #E3D8FF;
-  color: #4B1FA0;
-  font-family: "Lilita One", sans-serif;
-  font-size: 15px;
-  line-height: 26px;
-  text-align: center;
-}
-@media (min-width: 560px) {
-  .toc ol { grid-template-columns: 1fr 1fr; }
-  .hero h1 { font-size: 54px; }
-}
-
-/* Summary / highlight box */
-.summary {
-  margin: 4px 0 12px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: #FFF4CC;
-  border: 2px solid #FFC93C;
-  color: #3B2A00;
-  font-weight: 600;
+  line-height: 1;
+  background: radial-gradient(circle at 35% 30%, #FFF6D0 0, var(--gold) 58%, var(--gold-deep) 100%);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14), 0 2px 0 rgba(20, 32, 74, 0.35);
+  border: 2px solid var(--royal);
 }
 
 .note {
   margin: 10px 0 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #EDE5FF;
-  border-left: 5px solid #7B4DFF;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--paper-2);
+  border: 1px dashed rgba(20, 32, 74, 0.3);
+  font-size: 14.5px;
+  color: var(--ink-soft);
 }
 
-/* Footer */
+.intro { border-left-color: var(--coral); }
+
+/* ---------- Table of contents ---------- */
+
+.toc { border-left-color: var(--teal); }
+
+.toc-title {
+  margin: 0 0 8px;
+  font-size: 20px;
+  color: var(--royal);
+}
+
+.toc ol {
+  margin: 0;
+  padding-left: 1.6em;
+}
+
+.toc li {
+  margin: 0;
+  padding: 5px 0;
+  line-height: 1.5;
+}
+.toc li + li { border-top: 1px solid var(--rule); }
+.toc li::marker { color: var(--gold-deep); font-weight: 700; }
+
+.toc a {
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(20, 32, 74, 0.45);
+}
+.toc a:visited { color: var(--ink); }
+.toc a:active { color: var(--link); }
+
+/* ---------- Footer ---------- */
+
 .footer {
+  margin: 24px 4px 4px;
+  padding: 18px 16px;
   text-align: center;
-  background: #fff;
+  color: #EEF3FF;
+  border-radius: 18px;
+  border: 3px solid var(--gold);
+  background:
+    radial-gradient(circle at 88% 20%, rgba(255, 255, 255, 0.85) 0 1.5px, rgba(255, 255, 255, 0) 2.5px),
+    radial-gradient(circle at 8% 78%, rgba(255, 243, 176, 0.85) 0 1.5px, rgba(255, 243, 176, 0) 2.5px),
+    radial-gradient(circle at 50% 120%, rgba(255, 194, 61, 0.25) 0, rgba(255, 194, 61, 0) 60%),
+    linear-gradient(180deg, var(--royal-2), var(--royal));
+  box-shadow: 0 4px 0 var(--gold-deep), 0 10px 22px rgba(20, 32, 74, 0.3);
 }
-.footer .contact { margin: 0 0 6px; font-weight: 600; }
-.footer .small { font-size: 15px; color: #5A4780; }
 
-:target { scroll-margin-top: 12px; }
+.footer .footer-title {
+  margin: 0 0 6px;
+  font-size: 21px;
+  line-height: 1.25;
+  color: var(--gold-light);
+  text-shadow: 0 2px 0 var(--midnight);
+}
 
-/* ---------------------------------------------------------------------------
-   Night-ops theme (matches the in-game dark UI). Overrides the colours above.
-   --------------------------------------------------------------------------- */
-body { background: #060912; background: linear-gradient(160deg, #111A3A 0%, #060912 100%); background-attachment: fixed; color: #DCE2F2; }
-a { color: #FFC21A; }
-.hero { background: linear-gradient(135deg, #1D2541 0%, #2B3557 100%); border-bottom: 4px solid #FFC21A; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
-.hero h1 { text-shadow: -2px -2px 0 #04060C, 2px -2px 0 #04060C, -2px 2px 0 #04060C, 2px 2px 0 #04060C, 0 4px 0 #04060C; }
-.hero .game { color: #FFC21A; text-shadow: 0 2px 0 #04060C; }
-.hero .date { background: rgba(4, 6, 12, 0.6); }
-.card { background: linear-gradient(180deg, #1B2240 0%, #111629 100%); border: 1px solid #2B3557; border-top: 4px solid #FFC21A; box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
-.card h2 { color: #FFFFFF; }
-.card h2 .num { background: #FFC21A; color: #04060C; box-shadow: 0 2px 0 #9E5200; }
-.card:nth-of-type(4n+2) h2 .num { background: #2EE6FF; color: #04060C; box-shadow: 0 2px 0 #0B6E80; }
-.card:nth-of-type(4n+3) h2 .num { background: #7CF25B; color: #04060C; box-shadow: 0 2px 0 #1F7A2E; }
-.card:nth-of-type(4n+4) h2 .num { background: #FF7A1A; color: #04060C; box-shadow: 0 2px 0 #8A3A00; }
-.toc li a::before { background: #2B3557; color: #FFC21A; }
-.summary { background: rgba(255, 194, 26, 0.10); border: 2px solid #FFC21A; color: #FFE7A0; }
-.note { background: rgba(46, 230, 255, 0.08); border-left: 5px solid #2EE6FF; color: #DCE2F2; }
-.footer { background: #111629; border: 1px solid #2B3557; color: #DCE2F2; }
-.footer .small { color: #8E9AB8; }
+.footer p { margin: 0 0 4px; font-size: 14.5px; }
+
+.footer a,
+.footer a:visited { color: var(--gold-light); font-weight: 600; }
+
+.footer .small { margin-top: 10px; font-size: 12.5px; opacity: 0.85; }
+
+/* a little row of twinkling stars under the footer */
+.suits-row {
+  height: 14px;
+  margin: 16px auto 0;
+  max-width: 220px;
+  font-size: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 14'%3E%3Cpath d='M20 1.5q1 4.5 5.5 5.5-4.5 1-5.5 5.5-1-4.5-5.5-5.5 4.5-1 5.5-5.5z' fill='%23FFC23D'/%3E%3Ccircle cx='5' cy='7' r='1.4' fill='%238E5CFF'/%3E%3Ccircle cx='35' cy='7' r='1.4' fill='%232EC4B6'/%3E%3C/svg%3E") repeat-x center / 40px 14px;
+  opacity: 0.85;
+}
+
+/* ---------- Powered by (studio logo at the very end) ---------- */
+
+.powered {
+  margin: 20px 0 8px;
+  text-align: center;
+}
+
+.powered-label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--royal);
+}
+
+.powered-logo {
+  display: block;
+  margin: 0 auto;
+  width: 112px;
+  height: 112px;
+  border-radius: 26px;
+  box-shadow: 0 4px 0 rgba(20, 32, 74, 0.2), 0 10px 22px rgba(20, 32, 74, 0.25);
+}
+
+/* ---------- Website home (index.html) ---------- */
+
+.home { text-align: center; }
+
+.home .app-logo {
+  display: block;
+  width: 168px;
+  height: 168px;
+  margin: 6px auto 16px;
+  border-radius: 38px;
+  box-shadow: 0 6px 0 rgba(20, 32, 74, 0.2), 0 16px 30px rgba(20, 32, 74, 0.3), 0 0 40px rgba(255, 194, 61, 0.25);
+}
+
+.home .lead { color: var(--ink-soft); margin: 0 auto 6px; max-width: 520px; }
+
+.games {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.games li {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 2px solid var(--gold);
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--royal);
+}
+
+.store-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 220px;
+  margin: 22px auto 6px;
+  padding: 14px 24px;
+  font-family: 'Fredoka', 'Arial Rounded MT Bold', -apple-system, Roboto, sans-serif;
+  font-weight: 600;
+  font-size: 20px;
+  color: var(--royal);
+  text-decoration: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold-light), var(--gold));
+  border: 3px solid var(--gold-deep);
+  box-shadow: 0 4px 0 var(--gold-deep), 0 10px 20px rgba(20, 32, 74, 0.25);
+}
+.store-btn:visited { color: var(--royal); }
+
+.legal-links { margin: 22px 0 6px; font-size: 15px; }
+.legal-links a { color: var(--ink-soft); }
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 360px) {
+  body { font-size: 15px; }
+  .sign h1 { font-size: 28px; }
+  .card { padding: 14px 13px 14px 15px; }
+  .card h2 { font-size: 19.5px; }
+}
+
+/* ---------- Dark mode: Legion Rush's night battlefield (also what the app shows) ---------- */
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #16224A;
+    --paper-2: #0F1834;
+    --ink: #EEF3FF;
+    --ink-soft: #C3CEE8;
+    --link: #FFD76A;
+    --link-visited: #7FE3FF;
+    --card-shadow: 0 3px 0 rgba(0, 0, 0, 0.4), 0 10px 22px rgba(0, 0, 0, 0.4);
+    --rule: rgba(236, 242, 255, 0.1);
+  }
+
+  body {
+    background-color: var(--midnight);
+    background-image:
+      radial-gradient(circle at 15% 0, rgba(200, 48, 42, 0.35) 0, rgba(200, 48, 42, 0) 300px),
+      radial-gradient(circle at 90% 30%, rgba(76, 201, 240, 0.10) 0, rgba(76, 201, 240, 0) 280px),
+      linear-gradient(180deg, var(--royal) 0%, #0F1834 50%, var(--midnight) 100%);
+  }
+
+  .card {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 40%),
+      var(--paper);
+  }
+
+  .card h2 { color: var(--gold-light); }
+  .card h3 { color: #FFB4A8; }
+  strong { color: #FFFFFF; }
+
+  .toc-title { color: var(--gold-light); }
+  .toc a, .toc a:visited { color: var(--ink); border-bottom-color: rgba(255, 224, 138, 0.5); }
+
+  .note { border-color: rgba(255, 224, 138, 0.3); }
+
+  .suits-row { opacity: 0.7; }
+  .powered-label { color: var(--gold-light); }
+
+  .games li { background: var(--paper); color: var(--gold-light); }
+  .legal-links a { color: var(--ink-soft); }
+}
