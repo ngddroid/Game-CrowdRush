@@ -58,7 +58,8 @@ let chestOpen = master("chest_open", { artChest(open: true) })
 publish("chest_open", chestOpen, width: 512)
 let logo = master("logo", artLogo)
 publish("logo", logo, width: 1024)
-if wants("icon") {
+// The launcher/store icon is now hand-supplied art (see README "App icon"); only rebuild the old one on request.
+if requested.contains("icon_legacy") {
     let (iconColor, iconMono) = iconRenders()
     savePNG(iconColor, "\(outDir)/master_icon.png")
     savePNG(iconMono, "\(outDir)/master_icon_monopass.png")

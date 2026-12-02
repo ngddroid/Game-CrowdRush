@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon: full-bleed "king and his legion" art (mipmap-*/ic_launcher_foreground.png, 108dp with the art at
+     78dp so every launcher mask shows the whole scene). No monochrome layer, so themed-icon launchers keep the art. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_icon_bg" />
-    <foreground android:drawable="@drawable/ic_icon_fg" />
-    <monochrome android:drawable="@drawable/ic_icon_mono" />
+    <background android:drawable="@color/brand_night" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
 </adaptive-icon>
