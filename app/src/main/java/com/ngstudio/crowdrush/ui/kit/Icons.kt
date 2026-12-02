@@ -24,7 +24,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** Hand-drawn game icons (vector, crisp at any size, no image files). */
-enum class GameIcon { COIN, GEM, STAR, STAR_EMPTY, LOCK, GEAR, BACK, CLOSE, PLAY, PAUSE, HOME, RETRY, MUSIC, SOUND, VIBRATE, SPARKLE, HAND, DOC, SHIELD, HEART, SHARE, SHOP, WRENCH, SWORDS, PALETTE, SCROLL, MAP, GIFT, WHEEL, CHEST, BOLT, CHECK, VIDEO, INFO, PLUS, MINUS, TROPHY, CALENDAR }
+enum class GameIcon { COIN, GEM, STAR, STAR_EMPTY, LOCK, GEAR, BACK, CLOSE, PLAY, PAUSE, HOME, RETRY, MUSIC, SOUND, VIBRATE, SPARKLE, HAND, DOC, SHIELD, HEART, SHARE, SHOP, WRENCH, SWORDS, PALETTE, SCROLL, MAP, GIFT, WHEEL, CHEST, BOLT, CHECK, VIDEO, INFO, PLUS, MINUS, TROPHY, CALENDAR, BELL }
 
 @Composable
 fun Icon(icon: GameIcon, size: Dp, modifier: Modifier = Modifier, tint: Color? = null) {
@@ -125,5 +125,17 @@ fun DrawScope.drawGameIcon(icon: GameIcon, tint: Color? = null) {
         GameIcon.MINUS -> stroke(Path().apply { moveTo(cx - s * 0.28f, cy); lineTo(cx + s * 0.28f, cy) }, width = s * 0.16f)
         GameIcon.TROPHY -> { outlined(Path().apply { moveTo(cx - s * 0.3f, cy - s * 0.38f); lineTo(cx + s * 0.3f, cy - s * 0.38f); quadraticTo(cx + s * 0.3f, cy + s * 0.1f, cx, cy + s * 0.12f); quadraticTo(cx - s * 0.3f, cy + s * 0.1f, cx - s * 0.3f, cy - s * 0.38f); close() }, Brush.verticalGradient(listOf(Color(0xFFFFF09A), GC.GoldDeep))); drawRect(GC.GoldDeep, Offset(cx - s * 0.06f, cy + s * 0.1f), Size(s * 0.12f, s * 0.18f)); drawRoundRect(GC.Purple, Offset(cx - s * 0.22f, cy + s * 0.26f), Size(s * 0.44f, s * 0.14f), CornerRadius(s * 0.04f)) }
         GameIcon.CALENDAR -> { drawRoundRect(ink, Offset(cx - s * 0.38f, cy - s * 0.32f), Size(s * 0.76f, s * 0.7f), CornerRadius(s * 0.1f)); drawRoundRect(Color.White, Offset(cx - s * 0.34f, cy - s * 0.14f), Size(s * 0.68f, s * 0.48f), CornerRadius(s * 0.07f)); drawRoundRect(GC.Red, Offset(cx - s * 0.34f, cy - s * 0.28f), Size(s * 0.68f, s * 0.16f), CornerRadius(s * 0.05f)); drawPath(star(cx, cy + s * 0.1f, s * 0.16f), GC.Gold) }
+        GameIcon.BELL -> {
+            val bell = Path().apply {
+                moveTo(cx - s * 0.36f, cy + s * 0.2f)
+                cubicTo(cx - s * 0.24f, cy + s * 0.08f, cx - s * 0.28f, cy - s * 0.32f, cx, cy - s * 0.32f)
+                cubicTo(cx + s * 0.28f, cy - s * 0.32f, cx + s * 0.24f, cy + s * 0.08f, cx + s * 0.36f, cy + s * 0.2f)
+                close()
+            }
+            drawCircle(ink, s * 0.1f, Offset(cx, cy + s * 0.28f))
+            drawCircle(GC.GoldDeep, s * 0.065f, Offset(cx, cy + s * 0.28f))
+            outlined(bell, Brush.verticalGradient(listOf(GC.Gold, GC.GoldDeep), cy - s * 0.32f, cy + s * 0.2f))
+            drawCircle(ink, s * 0.06f, Offset(cx, cy - s * 0.36f))
+        }
     }
 }

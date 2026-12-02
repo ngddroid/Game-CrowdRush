@@ -143,7 +143,7 @@ instead of cloning, so the army count stays exact.
   GRUMP_GATE multiplies *enemies* until broken.
 - **Combat:** 1:1 HP subtraction on contact (frozen Grumps take ×2). Troops that reach the citadel deal their HP.
 - **Shield:** Grumps reaching the rail damage the shield; 0 = defeat (levels with `tutorialGuard` clamp at 1).
-- **Heroes:** Gummo (tank), Popper (explodes), Twinzy (splits at gates), Mags (pulls/buffs troops), Brrr (freeze aura),
+- **Heroes:** Gummo (tank), Popper (explodes), Twinzy (copies itself at gates plus bonus troops; every hero but Titan now copies at ×N gates), Mags (pulls/buffs troops), Brrr (freeze aura),
   Volt (chain lightning every 0.5 s, uses `pipeT` as its timer), Blaze (flame cone), Titan (grows at gates).
 - **Powers:** shared 10 s cool-down; Frenzy (×2 fire 6 s), Airstrike (4 missiles on the densest cluster, else the
   citadel), Deep Freeze (all Grumps + new spawns 4 s, boss paused), Repair (+40 % shield).

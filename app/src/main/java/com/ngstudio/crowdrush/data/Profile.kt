@@ -21,6 +21,8 @@ data class Settings(
     val sensitivity: Float = 1f,
     /** Render engine: 0 = Godot (high quality, default), 1 = Classic GLES renderer. */
     val engine: Int = 0,
+    /** Local reminders and push notifications. */
+    val notifications: Boolean = true,
 )
 
 data class Stats(
@@ -155,7 +157,7 @@ class ProfileStore(context: Context) {
             put("stats", JSONObject().put("pops", s.pops).put("grumps", s.grumps).put("hoops", s.hoops).put("wins", s.wins).put("bosses", s.bosses)
                 .put("earned", s.coinsEarned).put("spent", s.coinsSpent).put("heroes", s.heroes).put("perfect", s.perfect).put("forts", s.forts).put("plays", s.plays))
             val st = p.settings
-            put("settings", JSONObject().put("music", st.music).put("sfx", st.sfx).put("haptics", st.haptics).put("quality", st.quality).put("sens", st.sensitivity.toDouble()).put("engine", st.engine))
+            put("settings", JSONObject().put("music", st.music).put("sfx", st.sfx).put("haptics", st.haptics).put("quality", st.quality).put("sens", st.sensitivity.toDouble()).put("engine", st.engine).put("notif", st.notifications))
         }
 
         fun fromJson(o: JSONObject): Profile {
@@ -191,7 +193,7 @@ class ProfileStore(context: Context) {
                 starChests = o.optInt("starChests", 0), lossLevel = o.optInt("lossLevel", 0), lossCount = o.optInt("lossCount", 0),
                 stats = Stats(s.optLong("pops"), s.optLong("grumps"), s.optLong("hoops"), s.optInt("wins"), s.optInt("bosses"), s.optLong("earned"),
                     s.optLong("spent"), s.optInt("heroes"), s.optInt("perfect"), s.optInt("forts"), s.optInt("plays")),
-                settings = Settings(st.optBoolean("music", true), st.optBoolean("sfx", true), st.optBoolean("haptics", true), st.optInt("quality", 0), st.optDouble("sens", 1.0).toFloat(), engine = st.optInt("engine", 0)),
+                settings = Settings(st.optBoolean("music", true), st.optBoolean("sfx", true), st.optBoolean("haptics", true), st.optInt("quality", 0), st.optDouble("sens", 1.0).toFloat(), engine = st.optInt("engine", 0), notifications = st.optBoolean("notif", true)),
             )
         }
     }

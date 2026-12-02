@@ -60,7 +60,7 @@ class DioramaScene(private val kit: RenderKit, private val bank: MeshBank, val t
         island = StaticDraw(GpuMesh(f.build()))
 
         val w = MeshForge(); w.paint(Rgb.WHITE)
-        w.groundQuad(-60f, 60f, 60f, -60f, -0.9f, 4, 4)
+        w.groundQuad(-60f, 60f, 60f, -60f, LAVA_Y, 4, 4)
         water = StaticDraw(GpuMesh(w.build()))
 
         val s = MeshForge()
@@ -72,7 +72,10 @@ class DioramaScene(private val kit: RenderKit, private val bank: MeshBank, val t
             val x = cos(a) * r; val z = sin(a) * r
             if (z > 2f && kotlin.math.abs(x) < 6f) continue // keep the front view clear
             s.push(Xf.trs(x, -0.9f + 0.9f, z, rotY = rng.nextFloat() * 6.28f, sx = 0.9f + rng.nextFloat() * 0.8f))
-            Scenery.build(s, theme.props, rng.nextInt(kinds), rng)
+            var kind = rng.nextInt(kinds)
+            // the glowing lava shards read as stray red lines around the home island: use a plain dark spire instead
+            if (theme.props == PropSet.LAVA && kind == 1) kind = 3
+            Scenery.build(s, theme.props, kind, rng)
             s.pop()
         }
         // little islands under the scenery
@@ -80,9 +83,16 @@ class DioramaScene(private val kit: RenderKit, private val bank: MeshBank, val t
             val a = k / 7f * 2f * PI.toFloat() + 0.4f
             val r = 11f
             s.paint(theme.terrainA)
-            s.with(Xf.t(cos(a) * r, -0.9f, sin(a) * r)) { lathe(floatArrayOf(4.5f, -0.4f, 4.2f, 0.0f, 0.001f, 0.0f), 18) }
+            s.with(Xf.t(cos(a) * r, ISLE_TOP, sin(a) * r)) { lathe(floatArrayOf(4.5f, -0.4f, 4.2f, 0.0f, 0.001f, 0.0f), 18) }
         }
         scenery = StaticDraw(GpuMesh(s.build()))
+    }
+
+    private companion object {
+        /** Lava plane height. */
+        const val LAVA_Y = -0.9f
+        /** Top of the small outer islands: kept clearly above the lava, or the two surfaces z-fight into orange stripes. */
+        const val ISLE_TOP = LAVA_Y + 0.12f
     }
 
     fun release() { island.delete(); islandTop.delete(); water.delete(); scenery.delete() }
@@ -166,7 +176,7 @@ class DioramaScene(private val kit: RenderKit, private val bank: MeshBank, val t
         for (k in 0 until 4) {
             val a = -2.2f + k * 0.3f
             val x = cos(a) * 11f; val z = sin(a) * 11f
-            LitInstance.putYaw(scouts, x, -0.9f + 0.0f, z, 1.8f, kotlin.math.atan2(x, z), phase = k.toFloat(), amp = 0.25f, type = 7f)
+            LitInstance.putYaw(scouts, x, ISLE_TOP, z, 1.8f, kotlin.math.atan2(x, z), phase = k.toFloat(), amp = 0.25f, type = 7f)
         }
 
         kit.litMaterial(0.5f, 0f, edge = 0.25f); bank.vehicleBody(skin, veh).draw(); bank.rotor.draw()

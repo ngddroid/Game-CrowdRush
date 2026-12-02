@@ -62,6 +62,8 @@ class UnitPool(val capacity: Int) {
         const val GRUMP = 10
         const val BRUTE = 11
         const val ARMORED = 12
+        /** Enemy commander (one per warlord stage): armoured, rallies escorts, besieges the base. */
+        const val WARLORD = 13
     }
 
     companion object {

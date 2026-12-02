@@ -3,7 +3,7 @@
 > Read this first. It is the map for anyone continuing work on the game.
 > Deeper internals (render pipeline, simulation, formats): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-**CrowdRush** (package `com.ngstudio.crowdrush`, shown to players as *Jelly Legion: Crowd Rush* for now) is a
+**CrowdRush** (package `com.ngstudio.crowdrush`, shown to players as *Legion Rush: Crowd Army War*; launcher label "Legion Rush") is a
 portrait crowd-battler: hold to fire troops from an attack vehicle on a rail, steer them through
 multiplier gates, hold back the violet Grump army and smash their citadel. 5,000 generated levels, 520 worlds,
 50 vehicles, 8 heroes, 4 power-ups, offline, no servers.
@@ -178,7 +178,8 @@ names because they are persisted in saves or used everywhere. **Do not rename pe
 | `jelly`, `jellies`, `UnitPool.Kinds.JELLY/BIG` | troops, giant troop | `Arena.jellies` is the player crowd |
 | `JellySkin`, `Catalog.jellies`, `Profile.jelly` | **Squad** skin | `hat` = head gear index 0–4 (`Figures.gearOn`) |
 | `Upgrade.JELLY_POWER` | **Troop Power** | title string already changed; enum name persisted |
-| `grump`, `grumpling`, `Arena.grumps` | **enemy troops** of the level's rival faction | `BRUTE`, `ARMORED` kinds; look from `Factions.forLevel` |
+| `grump`, `grumpling`, `Arena.grumps` | **enemy troops** of the level's rival faction | `BRUTE`, `ARMORED`, `WARLORD` kinds; look from `Factions.forLevel` |
+| `WARLORD`, `WarlordSpec` | **Warlord** (enemy commander) | one per warlord level, see *Difficulty & balance tuning* |
 | `Faction` (`world/Factions.kt`) | **rival army** (Grump Legion, Iron Crowns, Frost Clan…) | visual only; not saved |
 | `hoop`, `HoopKind`, `HoopSpec` | **gate** | MULTIPLY, BURST, DIVIDE, TOLL, SLOT, LOCKED, MEGA, GRUMP_GATE |
 | `fort`, `FortSpec` | **rival citadel** | one HP pool per stage; architecture from the faction |
@@ -273,6 +274,44 @@ back is handled by `AppState.back()`. Call `state.engine.setActive(false)` on fu
 ### Add a Profile field
 See Ground rule 3. Example: `powerStock`, `cannon`, `ownedCannons` in `data/Profile.kt`.
 
+### Firebase, analytics and notifications
+* **Setup:** `app/google-services.json` (Firebase project `games-1d48d`) plus the `google-services` and Crashlytics
+  Gradle plugins. Firebase BOM is pinned to **34.19.0**: 35.x is built with Kotlin 2.4 and does not compile with this
+  project's Kotlin 2.2 — bump Kotlin first before moving to 35.x.
+* **Analytics + Crashlytics:** only through `telemetry/Telemetry.kt` (never call Firebase from game code; never from
+  `sim/`, `levels/`, `meta/`). Events: `screen_view` (route + home tab), `level_start`, `level_end` (success, stars,
+  seconds, progress), `earn_virtual_currency`, `spend_virtual_currency`, `tutorial_complete`, `notification_open`,
+  `notification_permission`, `notifications_setting`, `push_received`. Crash keys: `level`, `renderer`, `version`;
+  each screen/level change is a Crashlytics breadcrumb. Add events to `Telemetry`, not inline.
+* **Local reminders:** `notify/Reminders.kt`. Scheduled in `MainActivity.onStop` (daily gift +24 h, comeback +72 h,
+  moved out of 21:00–10:00), cancelled in `onStart`, restored after reboot by `BootReceiver`. Inexact alarms, no
+  exact-alarm permission.
+* **Push:** `notify/PushService.kt` (FCM). Players are subscribed to topic **`all`** while the in-game Notifications
+  switch is on. Send campaigns from Firebase console → Messaging, target topic `all` (or a test token). Background
+  messages use the `news` channel and `ic_stat_notify` icon from the manifest meta-data.
+* **Permission (Android 13+):** asked once on Home after the first finished level (`FirstNotificationPrompt`), or from
+  the Settings → Notifications switch.
+* **Device checks (debug builds):**
+  ```bash
+  adb shell setprop debug.firebase.analytics.app com.ngstudio.crowdrush   # events show in Firebase DebugView
+  adb shell am start -n com.ngstudio.crowdrush/.MainActivity --ei notify_test 20   # test reminder in 20 s
+  adb shell am start -n com.ngstudio.crowdrush/.MainActivity --ez crash_test true  # test crash for Crashlytics
+  adb logcat -s RushPush RushTelemetry FA   # FCM token (for "Send test message") and event log
+  ```
+
+### In-app updates and the exit dialog
+* **Updates:** `app/Updater.kt` (Google Play In-App Updates). Checked on launch and on resume. Play Console update
+  priority ≥ 4, or an update ignored for 7+ days → Play's full-screen *immediate* flow. Otherwise *flexible*: in-game
+  `UpdateAvailable` popup (UPDATE / LATER; LATER hides that version for 2 days) → background download →
+  `UpdateReady` popup (RESTART). Update popups only show on Home when no other popup is open (`pendingUpdatePopup`).
+  Only works for installs from Google Play (internal testing track is enough). Debug builds can simulate the
+  flexible flow on a sideloaded APK:
+  ```bash
+  adb shell am start -n com.ngstudio.crowdrush/.MainActivity --ez update_test true
+  ```
+* **Exit dialog:** Back on the root screen (Home) opens `Popup.Exit` (KEEP PLAYING / EXIT) instead of closing the
+  game. Back in a battle still pauses; Back on any other screen still goes back.
+
 ### Plug in real ads
 Implement `AdGateway` (`canShowRewarded`, `showRewarded(placement, onResult)`) for AdMob/AppLovin, choose it in
 `Services.ads` for release, add the `INTERNET` permission, update the privacy policy and the Play Data Safety form.
@@ -292,6 +331,8 @@ Placements already in use: `unlock_level`, `unlock_item`, `triple_coins`, `reviv
 | Shield refill | `Arena.STAGE_SHIELD_REFILL` (0.3) | breather between stages |
 | Spawn rate | `Arena.spawnEnemies` (30 Grumps/s) | how fast a wave pours out |
 | Player strength | `Balance` upgrade formulas, `PowerCurve` | what a typical player has at level L |
+| Warlord levels | `DifficultyScript.hasWarlord` (x8 from 18, also x3 from 300) | where the enemy commander appears (last stage) |
+| Warlord strength | `LevelForge.WARLORD_*`, `Arena.WARLORD_FORT_MUL` | armour (× typical troop power), HP (kill seconds), slam/pound (× typical shield), escort pressure, fort protection |
 
 **Tuning loop.** Change a knob, then run the calibration tests with output and read the tables:
 
@@ -302,6 +343,17 @@ Placements already in use: `unlock_level`, `unlock_item`, `triple_coins`, `reviv
 Current targets (bot win rates): levels 1–4 won by everyone; from 8 a player who never aims loses; levels 11–50
 ≈ 85–95 % for decent players; 51–800 ≈ 55–75 %; skilled ≥ 65 % everywhere. `StarterWinTest` enforces the early
 rules (tutorial wins, skilled wins 6–10, naive loses ≥ 2 of 6–10).
+
+**Warlord.** An armoured enemy commander leads the last stage of every warlord level. Every troop hit loses
+`armor` (min 12 % gets through) so **Troop Power** and **Fire Rate** decide the fight; his escort replaces the
+normal waves (**Starting Squad** holds it); he slams then pounds the shield at the base (**Base Shield** buys time);
+while he lives the fort takes 35 % damage. `WarlordTest` keeps it "hard, not impossible" (casual bot, 17 levels from
+18 to 4008: under-upgraded 9, typical 12, upgraded +5 levels 15, same levels without him 17; skilled upgraded 17/17):
+
+```bash
+./gradlew :app:testDebugUnitTest --tests '*WarlordTest' -i | grep WARLORD
+adb shell am start -n com.ngstudio.crowdrush/.MainActivity --ei level 308 --ei stage 99   # debug: last stage, Warlord at once
+```
 
 ---
 
@@ -391,17 +443,16 @@ Last result (25 Nov 2026, Realme): 0 crashes, memory flat at ~250 MB PSS, median
 4. Install the release APK and smoke-test: launch, Armory (no FREE buttons), play a level, no `FATAL` in logcat.
 5. Fill `[DEVELOPER NAME]` / `[SUPPORT EMAIL]` in `assets/legal/terms.html` and `privacy.html`; host the privacy
    policy at a public URL for the Play listing.
-6. Store art lives in `docs/store/` (still the old jelly look — regenerate).
+6. **Play Data Safety:** the game now collects app interactions, crash logs, diagnostics and device IDs (Firebase
+   Analytics/Crashlytics/FCM). Declare them, and keep `assets/legal/privacy.html` in step.
+7. Store art lives in `docs/store/` (still the old jelly look — regenerate).
 
 ---
 
 ## Known issues & next steps
 
-- **Name/branding:** still "Jelly Legion" in `res/values/strings.xml`, `BrandLogo` (`ui/kit/Kit.kt`), Settings
-  share text, legal pages and store art. Pick a soldier-themed name and update all of them.
-- **Unused jelly-era art** in `res/drawable-nodpi/` (not referenced): `art_blaster`, `art_fort`,
-  `art_grump_squad`, `art_grumpling`, `art_jelly_squad`, `art_logo`, `art_wobble`, `art_wobble_cheer`,
-  `art_wobble_sad`. Still used: `art_chest`, `art_chest_open`, `art_hoop`.
+- **Store art** in `docs/store/` still shows the old "Jelly Legion" name and jelly look — regenerate it for
+  *Legion Rush: Crowd Army War*. (App label, logo, Settings, share text and legal pages are renamed.)
 - **Dead code:** `Tab.THEMES` / `ThemesTab` and the `Profile.theme` override (worlds are random per level now).
 - **Ads:** only the debug simulation exists.
 - **Performance:** 1,000+ troop moments were 38–43 fps before the mini LOD; not re-measured after it.

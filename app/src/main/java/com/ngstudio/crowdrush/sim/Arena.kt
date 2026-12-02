@@ -116,6 +116,22 @@ class Arena(val bp: LevelBlueprint, val loadout: Loadout, seed: Long = bp.number
     var fortDownTime = 0f; private set
 
     var boss: BossRt? = null; private set
+
+    // ---- enemy Warlord (see WarlordSpec); mirrored here for the HUD and the renderer
+    /** True while the stage's Warlord is on the field. */
+    var warlordAlive = false; private set
+    var warlordX = 0f; private set
+    var warlordZ = 0f; private set
+    var warlordHp = 0f; private set
+    var warlordMax = 1f; private set
+    var warlordsDefeated = 0; private set
+    private var warlordSpawned = false
+    private var warlordTimer = 0f
+    private var rallyTimer = 0f
+    private var warlordSlammed = false
+    private var warlordHpLeft = 0f
+    /** The Warlord's banner shields the fort while he lives ([WARLORD_FORT_MUL]). */
+    private val fortDamageMul get() = if (warlordAlive) WARLORD_FORT_MUL else 1f
     var vaultTime = 0f; private set
     var vaultCoins = 0f; private set
     val isVault get() = stage.vaultSeconds > 0f
@@ -203,6 +219,11 @@ class Arena(val bp: LevelBlueprint, val loadout: Loadout, seed: Long = bp.number
         fortCrack = 0
         fortDownTime = 0f
         boss = stage.boss?.let { BossRt(it) }
+        val wl = stage.warlord
+        warlordAlive = false; warlordSpawned = false; warlordSlammed = false
+        warlordTimer = wl?.appearAt ?: 0f
+        warlordHpLeft = wl?.hp?.toFloat() ?: 0f
+        warlordHp = 0f; warlordMax = max(1f, warlordHpLeft)
         vaultTime = stage.vaultSeconds
         strikeTimer.fill(STRIKE_IDLE)
         freezeAllTime = 0f
@@ -452,6 +473,7 @@ class Arena(val bp: LevelBlueprint, val loadout: Loadout, seed: Long = bp.number
         gridJ.rebuild(jellies)
         separate(jellies, gridJ, 0.44f, dt)
         combat()
+        updateWarlord(dt, playing)
         flushSpawnQueues()
         jellies.compact()
         grumps.compact()
@@ -514,9 +536,25 @@ class Arena(val bp: LevelBlueprint, val loadout: Loadout, seed: Long = bp.number
     }
 
     private fun spawnEnemies(dt: Float) {
+        val wl = stage.warlord
+        if (wl != null && !warlordSpawned && fortAlive) {
+            warlordTimer -= dt
+            if (warlordTimer <= 0f) {
+                val z0 = Geo.FORT_Z + 2.4f
+                val i = grumps.add(fortX, z0, warlordHpLeft, K.WARLORD, ph = 0f)
+                if (i >= 0) {
+                    grumps.maxHp[i] = wl.hp.toFloat()
+                    warlordSpawned = true; warlordAlive = true
+                    warlordX = fortX; warlordZ = z0; warlordHp = warlordHpLeft; warlordMax = wl.hp.toFloat()
+                    rallyTimer = wl.rallyEvery * 0.6f
+                    events.emit(E.WARLORD_SPAWN, fortX, z0)
+                }
+            }
+        }
         val w = stage.waves ?: return
         val guardPause = bp.tutorialGuard && shield < shieldMax * 0.4f
-        if (!guardPause && (fortAlive || boss?.alive == true)) {
+        // while the Warlord marches his rallied escort replaces the normal waves (see updateWarlord)
+        if (!guardPause && !warlordAlive && (fortAlive || boss?.alive == true)) {
             waveTimer -= dt
             if (waveTimer <= 0f) {
                 waveTimer = w.interval
@@ -721,7 +759,7 @@ class Arena(val bp: LevelBlueprint, val loadout: Loadout, seed: Long = bp.number
                     events.emit(E.ZAP, b.x, b.z, x)
                     if (b.hp <= 0f) { b.hp = 0f; b.alive = false; bossesDefeated++; events.emit(E.BOSS_DOWN, b.x, b.z) }
                 } else if (c == 0 && fortAlive && z < Geo.FORT_Z + range) {
-                    fortHp -= dmg * 2f; damageDealt += dmg * 2f; fortFlash = 1f
+                    fortHp -= dmg * 2f * fortDamageMul; damageDealt += dmg * 2f * fortDamageMul; fortFlash = 1f
                     events.emit(E.ZAP, fortX, Geo.FORT_Z + 1f, x)
                     events.emit(E.FORT_HIT, fortX, Geo.FORT_Z + 1.2f, dmg * 2f)
                     checkFortState()
@@ -823,13 +861,14 @@ class Arena(val bp: LevelBlueprint, val loadout: Loadout, seed: Long = bp.number
                 events.emit(E.TITAN_GROW, p.x[i], p.z[i], p.hp[i] / p.maxHp[i])
                 return
             }
-            if (sub == HeroType.TWINZY && countHeroes() < 12) {
-                val half = p.hp[i] * 0.6f
-                p.hp[i] = half
-                for (c in 1 until n) addClone(i, half, K.HERO)
-            } else {
-                for (c in 0 until (n - 1) * 3) addClone(i, loadout.jellyPower, K.JELLY)
-            }
+            // every other hero multiplies like troops do: ×2 -> 2 heroes, ×3 -> 3 heroes, each at full strength
+            val extra = n - 1
+            val copies = min(extra, MAX_HEROES - countHeroes()).coerceAtLeast(0)
+            for (c in 0 until copies) addClone(i, p.hp[i], K.HERO)
+            // past the hero cap the missing copies arrive as troops instead; Twinzy (the splitter) always adds them
+            val troopCopies = if (sub == HeroType.TWINZY) extra else extra - copies
+            for (c in 0 until troopCopies * 3) addClone(i, loadout.jellyPower, K.JELLY)
+            events.emit(E.MULTIPLY, p.x[i], p.z[i], n.toFloat())
             return
         }
         val extra = n - 1
@@ -900,6 +939,7 @@ class Arena(val bp: LevelBlueprint, val loadout: Loadout, seed: Long = bp.number
             total += 35f * loadout.heroPower * loadout.jellyPower
             events.emit(E.HERO_EXPLODE, p.x[i], p.z[i])
         }
+        total *= fortDamageMul
         fortHp -= total
         damageDealt += min(total, max(0f, fortHp + total))
         p.hp[i] = 0f
@@ -964,6 +1004,7 @@ class Arena(val bp: LevelBlueprint, val loadout: Loadout, seed: Long = bp.number
             if (g.frozen[i] > 0f) { g.frozen[i] -= dt; continue }
             val k = g.kind[i].toInt()
             var speed = (when (k) { K.BRUTE -> Balance.BRUTE_SPEED; else -> Balance.GRUMP_SPEED }) * (stage.waves?.speedMul ?: 1f)
+            if (k == K.WARLORD) speed = stage.warlord?.speed ?: speed
             if (guard) speed *= 0.45f
             if (!playing) speed *= 0.3f
             for (pr in props) {
@@ -981,11 +1022,11 @@ class Arena(val bp: LevelBlueprint, val loadout: Loadout, seed: Long = bp.number
             g.vx[i] *= (1f - min(1f, 2.5f * dt))
             g.x[i] += g.vx[i] * dt
             g.z[i] += speed * dt
-            collideStatic(g, i, if (k == K.BRUTE) 0.5f else 0.26f, isJelly = false)
+            collideStatic(g, i, when (k) { K.BRUTE -> 0.5f; K.WARLORD -> 0.75f; else -> 0.26f }, isJelly = false)
             g.x[i] = g.x[i].coerceIn(-Geo.TRACK_HALF + 0.3f, Geo.TRACK_HALF - 0.3f)
             // grump gates multiply enemies
             for (h in hoops) {
-                if (!h.active || h.kind != HoopKind.GRUMP_GATE) continue
+                if (!h.active || h.kind != HoopKind.GRUMP_GATE || k == K.WARLORD) continue
                 if ((g.gates[i] and h.bit) != 0) continue
                 if (g.pz[i] < h.z && g.z[i] >= h.z && abs(g.x[i] - h.x) <= h.halfW) {
                     g.gates[i] = g.gates[i] or h.bit
@@ -996,12 +1037,48 @@ class Arena(val bp: LevelBlueprint, val loadout: Loadout, seed: Long = bp.number
                     }
                 }
             }
-            if (g.z[i] >= -0.55f) {
+            if (g.z[i] >= -0.55f && k == K.WARLORD) {
+                // the Warlord does not die at the wall: it slams the shield once, then keeps pounding it
+                g.z[i] = -0.55f
+                val wl = stage.warlord
+                if (phase == Phase.PLAY && wl != null) {
+                    if (!warlordSlammed) { warlordSlammed = true; damageShield(wl.slam, g.x[i], g.z[i], quiet = false); events.emit(E.WARLORD_SLAM, g.x[i], g.z[i]) }
+                    else damageShield(wl.pound * dt, g.x[i], g.z[i], quiet = true)
+                }
+            } else if (g.z[i] >= -0.55f) {
                 val dmg = (if (k == K.BRUTE) 10f else g.hp[i]) * (stage.waves?.shieldDamageMul ?: 1f)
                 g.hp[i] = 0f
                 // once the level is decided, stragglers just vanish (no more shield hits / cues)
                 if (phase == Phase.PLAY) damageShield(dmg, g.x[i], g.z[i], quiet = false) else grumpPop(i)
             }
+        }
+    }
+
+    /** Tracks the Warlord (index moves on compaction), detects its death and runs its rally. */
+    private fun updateWarlord(dt: Float, playing: Boolean) {
+        if (!warlordAlive) return
+        val g = grumps
+        var idx = -1
+        for (i in 0 until g.n) if (g.kind[i].toInt() == K.WARLORD && g.hp[i] > 0f) { idx = i; break }
+        if (idx < 0) {
+            warlordAlive = false; warlordHp = 0f
+            if (phase == Phase.PLAY) { warlordsDefeated++; events.emit(E.WARLORD_DOWN, warlordX, warlordZ) }
+            return
+        }
+        warlordX = g.x[idx]; warlordZ = g.z[idx]; warlordHp = g.hp[idx]; warlordMax = g.maxHp[idx]
+        val wl = stage.warlord ?: return
+        // no rally while frozen, outside play, or once he is already at the base (he pounds instead)
+        if (!playing || g.frozen[idx] > 0f || warlordZ > -4f) return
+        rallyTimer -= dt
+        if (rallyTimer <= 0f) {
+            rallyTimer = wl.rallyEvery
+            val n = wl.rallyCount
+            for (c in 0 until n) {
+                val a = c * 6.2832f / n
+                val j = g.add(warlordX + cos(a) * 1.3f, warlordZ - 0.3f + sin(a) * 0.9f, wl.rallyHp, K.ARMORED, ph = rng.range(0f, 6.28f))
+                if (j >= 0) { g.vx[j] = cos(a) * 1.5f; if (freezeAllTime > 0f) g.frozen[j] = freezeAllTime }
+            }
+            events.emit(E.WARLORD_RALLY, warlordX, warlordZ, n.toFloat())
         }
     }
 
@@ -1083,13 +1160,13 @@ class Arena(val bp: LevelBlueprint, val loadout: Loadout, seed: Long = bp.number
                 PropKind.SWEEPER -> {
                     val ex = cos(pr.angle) * s.r; val ez = sin(pr.angle) * s.r
                     if (segDist2(p.x[i], p.z[i], s.x - ex, s.z - ez, s.x + ex, s.z + ez) < (r + 0.22f) * (r + 0.22f)) {
-                        if (p.kind[i].toInt() == K.HERO || p.kind[i].toInt() == K.BRUTE) { p.vx[i] += 3f } else killUnit(p, i, isJelly)
+                        if (p.kind[i].toInt() == K.HERO || p.kind[i].toInt() == K.BRUTE || p.kind[i].toInt() == K.WARLORD) { p.vx[i] += 3f } else killUnit(p, i, isJelly)
                     }
                 }
                 PropKind.SAW -> {
                     val dx = p.x[i] - pr.sawX; val dz = p.z[i] - s.z
                     if (dx * dx + dz * dz < (s.r + r) * (s.r + r)) {
-                        if (p.kind[i].toInt() == K.HERO || p.kind[i].toInt() == K.BRUTE) p.hp[i] -= 0.5f else killUnit(p, i, isJelly)
+                        if (p.kind[i].toInt() == K.HERO || p.kind[i].toInt() == K.BRUTE || p.kind[i].toInt() == K.WARLORD) p.hp[i] -= 0.5f else killUnit(p, i, isJelly)
                     }
                 }
                 else -> {}
@@ -1151,10 +1228,12 @@ class Arena(val bp: LevelBlueprint, val loadout: Loadout, seed: Long = bp.number
         for (i in 0 until g.n) {
             if (g.hp[i] <= 0f) continue
             val gk = g.kind[i].toInt()
-            val gr = if (gk == K.BRUTE) 0.55f else 0.27f
+            val gr = when (gk) { K.BRUTE -> 0.55f; K.WARLORD -> 0.8f; else -> 0.27f }
             val cx = gridJ.cx(g.x[i]); val cz = gridJ.cz(g.z[i])
-            loop@ for (zz in max(0, cz - 1)..min(gridJ.rows - 1, cz + 1)) {
-                for (xx in max(0, cx - 1)..min(gridJ.cols - 1, cx + 1)) {
+            // the Warlord's reach (~1 m) is wider than one 0.8 m cell
+            val reach = if (gk == K.WARLORD) 2 else 1
+            loop@ for (zz in max(0, cz - reach)..min(gridJ.rows - 1, cz + reach)) {
+                for (xx in max(0, cx - reach)..min(gridJ.cols - 1, cx + reach)) {
                     val c = zz * gridJ.cols + xx
                     for (k in gridJ.start[c] until gridJ.start[c + 1]) {
                         val j = gridJ.items[k]
@@ -1170,6 +1249,20 @@ class Arena(val bp: LevelBlueprint, val loadout: Loadout, seed: Long = bp.number
                                 p.hp[j] = 0f
                                 events.emit(E.HERO_EXPLODE, p.x[j], p.z[j])
                                 break@loop
+                            }
+                            if (gk == K.WARLORD) {
+                                // armour: every hit loses a flat amount (min 12 % gets through), so troop power matters
+                                val fb = if (g.frozen[i] > 0f) 2f else 1f
+                                val raw = p.hp[j] * fb
+                                val armor = stage.warlord?.armor ?: 0f
+                                val dealt = min(g.hp[i], max(raw * 0.12f, raw - armor))
+                                g.hp[i] -= dealt
+                                damageDealt += dealt
+                                if (jk == K.HERO) p.hp[j] -= (dealt + min(raw, armor)) / fb else p.hp[j] = 0f
+                                if (p.hp[j] <= 0.0001f) { p.hp[j] = 0f; jellyPop(j) } else p.flash[j] = 0.5f
+                                g.flash[i] = 0.6f
+                                if (g.hp[i] <= 0.0001f) { g.hp[i] = 0f; grumpPop(i); break@loop }
+                                continue
                             }
                             val frozenBonus = if (g.frozen[i] > 0f) 2f else 1f
                             val d = min(g.hp[i], p.hp[j] * frozenBonus)
@@ -1258,10 +1351,23 @@ class Arena(val bp: LevelBlueprint, val loadout: Loadout, seed: Long = bp.number
     }
 
     /** Revive after a defeat (rewarded ad): restores half the shield and clears the board. */
+    /** Debug builds only (adb `--ei stage N`): jump straight to stage [i] (clamped) to test late-stage content. */
+    fun debugJumpToStage(i: Int) {
+        if (phase != Phase.INTRO && phase != Phase.PLAY) return
+        loadStage(i.coerceIn(0, bp.stages.size - 1))
+        warlordTimer = min(warlordTimer, 0.3f) // bring a Warlord in right away for testing
+    }
+
     fun revive() {
         if (phase != Phase.DEFEAT || revived) return
         revived = true
         shield = shieldMax * 0.5f
+        // a living Warlord withdraws and marches in again a little later with the HP it had left
+        if (warlordAlive) {
+            warlordHpLeft = max(1f, warlordHp)
+            warlordAlive = false; warlordSpawned = false; warlordSlammed = false
+            warlordTimer = 5f
+        }
         for (i in 0 until grumps.n) grumps.hp[i] = 0f
         grumps.compact()
         val b = boss
@@ -1305,6 +1411,10 @@ class Arena(val bp: LevelBlueprint, val loadout: Loadout, seed: Long = bp.number
         const val MAX_JELLIES = 1500
         const val MAX_GRUMPS = 900
         const val SOFT_CAP = 1150
+        /** Share of damage the fort takes while the Warlord's banner flies (he lives). */
+        const val WARLORD_FORT_MUL = 0.35f
+        /** Most heroes alive at once; gate chains past this turn extra hero copies into troops. */
+        const val MAX_HEROES = 12
         const val RAIL = 4.3f
         const val WALL_HALF = 0.18f
         const val INTRO_TIME = 1.1f

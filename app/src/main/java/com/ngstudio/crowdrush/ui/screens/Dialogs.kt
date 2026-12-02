@@ -366,6 +366,82 @@ fun InfoDialog(state: AppState, title: String, body: String) {
     }
 }
 
+// ================================================================= exit + in-app update
+
+/** Back on the home screen: confirm before closing the game. */
+@Composable
+fun ExitDialog(state: AppState) {
+    PopupHost(onDismiss = { state.popup = null }) {
+        Ribbon("LEAVING?", color = GC.Red, dark = Color(0xFF8A1030))
+        Panel(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(104.dp).background(Color.Black.copy(alpha = 0.3f), CircleShape))
+                    Icon(GameIcon.SWORDS, 72.dp)
+                }
+                Spacer(Modifier.height(8.dp))
+                GameText("Exit the game?", 26.sp, color = GC.Gold, maxLines = 1)
+                BodyText("Your squad will be waiting for you right here.", 16.sp, Color.White, align = TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
+                TextButton3D("KEEP PLAYING", Modifier.fillMaxWidth().height(62.dp), Btn.GREEN, 22.sp) { state.popup = null }
+                Spacer(Modifier.height(8.dp))
+                TextButton3D("EXIT", Modifier.fillMaxWidth(0.6f).height(50.dp), Btn.RED, 18.sp) {
+                    state.popup = null
+                    com.ngstudio.crowdrush.telemetry.Telemetry.event("app_exit_confirmed")
+                    state.exitApp()
+                }
+            }
+        }
+    }
+}
+
+/** A Play update is available (flexible flow). */
+@Composable
+fun UpdateAvailableDialog(state: AppState) {
+    PopupHost(onDismiss = { state.postponeUpdate() }) {
+        Ribbon("NEW UPDATE", color = GC.Sky, dark = GC.Blue)
+        Panel(Modifier.fillMaxWidth(), border = GC.Sky) {
+            Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(104.dp).background(Brush.radialGradient(listOf(GC.Sky.copy(alpha = 0.45f), Color.Transparent)), CircleShape))
+                    Icon(GameIcon.GIFT, 70.dp)
+                }
+                Spacer(Modifier.height(8.dp))
+                GameText("A new version is ready!", 24.sp, color = GC.Gold, maxLines = 2)
+                BodyText("Update now for the latest fixes and features. It downloads in the background while you play.", 15.sp, Color.White, align = TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
+                TextButton3D("UPDATE", Modifier.fillMaxWidth().height(62.dp), Btn.GREEN, 24.sp, shine = true) { state.startUpdate() }
+                Spacer(Modifier.height(8.dp))
+                TextButton3D("LATER", Modifier.fillMaxWidth(0.6f).height(50.dp), Btn.GREY, 17.sp) { state.postponeUpdate() }
+            }
+        }
+    }
+}
+
+/** The flexible update finished downloading: restart to install. */
+@Composable
+fun UpdateReadyDialog(state: AppState) {
+    PopupHost(onDismiss = { state.laterUpdateReady() }) {
+        Ribbon("UPDATE READY", color = GC.Green, dark = Color(0xFF0E6B3A))
+        Panel(Modifier.fillMaxWidth(), border = GC.Green) {
+            Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(GameIcon.CHECK, 72.dp)
+                Spacer(Modifier.height(8.dp))
+                GameText("Downloaded!", 26.sp, color = GC.Gold, maxLines = 1)
+                BodyText("Restart the game to finish updating. Your progress is saved.", 15.sp, Color.White, align = TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
+                TextButton3D("RESTART", Modifier.fillMaxWidth().height(62.dp), Btn.GREEN, 24.sp, shine = true) {
+                    state.popup = null
+                    state.svc.profile.flush()
+                    state.restartForUpdate()
+                }
+                Spacer(Modifier.height(8.dp))
+                TextButton3D("LATER", Modifier.fillMaxWidth(0.6f).height(50.dp), Btn.GREY, 17.sp) { state.laterUpdateReady() }
+            }
+        }
+    }
+}
+
 // ================================================================= simulated test ad (debug builds only)
 
 @Composable

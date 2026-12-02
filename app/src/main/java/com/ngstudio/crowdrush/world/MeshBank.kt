@@ -65,6 +65,7 @@ class MeshBank(val kit: RenderKit) {
     fun grumpMini(fa: Faction) = batch("grunt_mini_${fa.id}", 512) { Figures.mini(true, fa) }
     fun grumpArmor(fa: Faction) = batch("grunt_armor_${fa.id}", 128) { Figures.grunt(fa, true) }
     fun brute(fa: Faction) = batch("brute_${fa.id}", 8) { Figures.brute(fa) }
+    fun warlord(fa: Faction) = batch("warlord_${fa.id}", 2) { Figures.warlord(fa) }
     fun fortKeep(fa: Faction) = batch("fort_keep_${fa.id}", 8) { Models.fortKeep(fa) }
     fun fortTower(fa: Faction) = batch("fort_tower_${fa.id}", 16) { Models.fortTower(fa) }
     fun fortGate(fa: Faction) = batch("fort_gate_${fa.id}", 8) { Models.fortGate(fa) }

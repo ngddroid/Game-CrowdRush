@@ -129,6 +129,12 @@ fun GameScreen(state: AppState, route: Route.Game) {
         val p = svc.profile.value
         state.engine.startLevel(level, Economy.assist(p, level), Economy.loadout(p), Economy.cosmetics(p), p.settings.quality) { s ->
             scene = s
+            if (svc.debug && state.debugStartStage > 0) {
+                val st = state.debugStartStage
+                state.debugStartStage = 0
+                state.engine.queueEvent { s.arena.debugJumpToStage(st) }
+            }
+            com.ngstudio.crowdrush.telemetry.Telemetry.levelStart(level, s.bp.kind, com.ngstudio.crowdrush.levels.ThemeSchedule.world(level))
             val fam = Themes.get(s.bp.theme).musicFamily
             svc.music.play(if (s.bp.kind == LevelKind.BOSS) "music_boss" else listOf("music_game_a", "music_game_b", "music_game_c")[fam])
             val queue = ArrayList<String>()
@@ -162,6 +168,8 @@ fun GameScreen(state: AppState, route: Route.Game) {
             a.leftoverJellies + a.jellies.n, a.vaultCoins.toInt(), a.totalTime)
         val rw = Economy.reward(svc.profile.value, r)
         outcome = Outcome(won, r, rw)
+        // a loss is only final once the player leaves the defeat screen (a revive can still turn it into a win)
+        if (won) com.ngstudio.crowdrush.telemetry.Telemetry.levelEnd(r, rw)
         if (won) {
             applied = true
             svc.profile.update { Economy.apply(it, r, rw) }
@@ -178,6 +186,8 @@ fun GameScreen(state: AppState, route: Route.Game) {
             ArenaFeedback.CUE_WAVE -> if (level <= 12) { banner = "WAVE INCOMING!" to GC.Coral; bannerId++ }
             ArenaFeedback.CUE_FEVER -> if (c.value == 1) { banner = "FEVER MODE!" to GC.Pink; bannerId++ }
             ArenaFeedback.CUE_BRUTE -> { banner = "BRUTE!" to GC.Red; bannerId++ }
+            ArenaFeedback.CUE_WARLORD -> { banner = "WARLORD!" to GC.Gold; bannerId++ }
+            ArenaFeedback.CUE_WARLORD_DOWN -> { banner = "WARLORD DOWN!" to GC.Lime; bannerId++ }
             ArenaFeedback.CUE_BOSS_SHIELD -> { banner = "BOSS SHIELD!" to GC.Sky; bannerId++ }
             ArenaFeedback.CUE_GATE_UNLOCK -> { banner = "UNLOCKED!" to GC.Gold; bannerId++ }
             ArenaFeedback.CUE_COMBO -> { banner = "COMBO ×${c.value}!" to GC.Mint; bannerId++ }
@@ -251,6 +261,7 @@ fun GameScreen(state: AppState, route: Route.Game) {
                 }
                 Spacer(Modifier.height(5.dp))
                 TargetBar(s, frame)
+                if (hud.warlordOn) WarlordBar(s, frame)
                 if (hud.feverOn || hud.fever > 0.02f) FeverBar(hud.fever, hud.feverOn)
             }
             // charge gauge pinned beside the cannon (spec C5)
@@ -321,6 +332,7 @@ fun GameScreen(state: AppState, route: Route.Game) {
 
 private fun applyLoss(state: AppState, o: Outcome, alreadyApplied: Boolean) {
     if (alreadyApplied) return
+    com.ngstudio.crowdrush.telemetry.Telemetry.levelEnd(o.result, o.reward)
     state.svc.profile.update { Economy.apply(it, o.result, o.reward) }
 }
 
@@ -340,6 +352,7 @@ private fun tutorialText(c: TutorialCue?): String? = when (c) {
     TutorialCue.RED_HOOPS -> "Careful! *Red gates* shrink your army. Steer around them!"
     TutorialCue.BRUTE -> "*Brutes* are tough! Focus your fire to bring them down."
     TutorialCue.BOSS -> "Boss fight! Stop the *Bubblegum Golem* before it reaches your cannon!"
+    TutorialCue.WARLORD -> "A *Warlord* leads this army! His armor shrugs off weak troops and he calls guards. Raise *Troop Power* and *Fire Rate* and stop him before he reaches your base!"
     null -> null
 }
 
@@ -385,6 +398,22 @@ private fun ArmyPill(army: Int, color: Color) {
         Canvas(Modifier.size(26.dp)) { drawTrooper(size.width / 2, size.height / 2, size.minDimension, color) }
         Spacer(Modifier.width(4.dp))
         GameText(formatNum(army.toLong()), 17.sp, maxLines = 1, outlineWidth = 2.dp)
+    }
+}
+
+/** Second HUD bar while the enemy Warlord is on the field. */
+@Composable
+private fun WarlordBar(s: ArenaScene, tick: Int) {
+    val h = s.hud
+    @Suppress("UNUSED_EXPRESSION") tick
+    Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 4.dp).background(Color(0xB30A0E1C), RoundedCornerShape(14.dp))
+        .border(1.5.dp, GC.Gold, RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(24.dp).background(GC.GoldDeep, CircleShape).border(2.dp, GC.Ink, CircleShape), contentAlignment = Alignment.Center) { Icon(GameIcon.SHIELD, 15.dp) }
+        Spacer(Modifier.width(6.dp))
+        Column(Modifier.weight(1f)) {
+            GameText("WARLORD · ARMORED", 12.sp, align = TextAlign.Start, maxLines = 1, outlineWidth = 2.dp, color = GC.Gold)
+            CandyBar(h.warlordHp / h.warlordMax.toFloat(), Modifier.fillMaxWidth(), fill = GC.Gold, fillDark = GC.GoldDeep, height = 15.dp, label = formatNum(h.warlordHp.toLong().coerceAtLeast(0)))
+        }
     }
 }
 
@@ -511,7 +540,6 @@ private fun ChargeGauge(charge: Float, ready: Boolean, modifier: Modifier, onTap
                 val fill = if (ready) Brush.verticalGradient(listOf(Color(0xFFFFF3A0), GC.Gold, GC.GoldDeep)) else Brush.verticalGradient(listOf(Color(0xFF8AF4FF), GC.Cyan, Color(0xFF0E8FD6)))
                 drawRoundRect(fill, Offset(6f, size.height - 6f - h), Size(size.width - 12f, h), r)
             }
-            drawRoundRect(Color.White.copy(alpha = 0.35f), Offset(8f, 9f), Size((size.width - 16f) * 0.4f, size.height - 18f), r)
         }
         Icon(GameIcon.BOLT, 16.dp, Modifier.align(Alignment.Center))
         if (ready) Box(Modifier.align(Alignment.TopCenter).offset(y = (-14).dp).background(GC.Gold, RoundedCornerShape(8.dp)).border(1.5.dp, GC.Ink, RoundedCornerShape(8.dp)).padding(horizontal = 5.dp)) {
@@ -670,11 +698,13 @@ private fun DefeatOverlay(state: AppState, o: Outcome, s: ArenaScene?, onRevive:
     val tip = remember { tips.random() }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Ribbon("SO CLOSE!", color = GC.Red, dark = GC.RedDeep, textSize = 32.sp)
+        // rounded up: a fort with a sliver of HP left must not read "0%" (it looked like a lost-after-winning bug)
+        val left = s?.hud?.let { if (it.targetHp <= 0) 0 else kotlin.math.ceil(it.targetHp * 100f / it.targetMax.coerceAtLeast(1)).toInt().coerceIn(1, 100) } ?: 0
+        // "So close" only when the target really was nearly down (it said so even with the fort untouched)
+        Ribbon(if (left <= 35) "SO CLOSE!" else "BASE LOST!", color = GC.Red, dark = GC.RedDeep, textSize = 32.sp)
         CommanderBadge(Modifier.size(170.dp), mood = 2)
         Panel(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                val left = s?.hud?.let { (it.targetHp * 100f / it.targetMax.coerceAtLeast(1)).toInt() } ?: 0
                 GameText(if (s?.hud?.isBoss == true) "Boss at $left%" else "Fort at $left%", 24.sp, color = GC.Gold)
                 Spacer(Modifier.height(6.dp))
                 BodyText(tip, 15.sp, Color.White, align = TextAlign.Center)

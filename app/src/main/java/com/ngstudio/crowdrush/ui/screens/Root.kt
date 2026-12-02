@@ -36,6 +36,16 @@ import kotlinx.coroutines.delay
 /** Root of the app: the 3D engine view at the back, routed screens and overlays on top. */
 @Composable
 fun GameRoot(state: AppState) {
+    // analytics screen views + Crashlytics breadcrumbs
+    val screen = screenName(state.route, state.tab)
+    androidx.compose.runtime.LaunchedEffect(screen) { com.ngstudio.crowdrush.telemetry.Telemetry.screen(screen) }
+    // update prompts wait for a quiet moment on Home (no other popup, not mid-battle)
+    androidx.compose.runtime.LaunchedEffect(state.pendingUpdatePopup, state.popup, state.route) {
+        if (state.pendingUpdatePopup == null || state.popup != null || state.route != Route.Home) return@LaunchedEffect
+        delay(700)
+        val p = state.pendingUpdatePopup
+        if (p != null && state.popup == null && state.route == Route.Home) { state.popup = p; state.pendingUpdatePopup = null }
+    }
     Box(Modifier.fillMaxSize().background(GC.Night)) {
         AndroidView(factory = { state.engine.view }, modifier = Modifier.fillMaxSize())
 
@@ -64,6 +74,9 @@ fun GameRoot(state: AppState) {
             is Popup.UnlockLevel -> UnlockLevelDialog(state, p.level)
             is Popup.Info -> InfoDialog(state, p.title, p.body)
             is Popup.AdUnlock -> AdUnlockDialog(state, p)
+            Popup.Exit -> ExitDialog(state)
+            is Popup.UpdateAvailable -> UpdateAvailableDialog(state)
+            Popup.UpdateReady -> UpdateReadyDialog(state)
             null -> {}
         }
 
@@ -88,4 +101,15 @@ private fun ToastHost(state: AppState) {
             ) { GameText(msg, 17.sp, maxLines = 2) }
         }
     }
+}
+
+private fun screenName(r: Route, tab: com.ngstudio.crowdrush.app.Tab): String = when (r) {
+    Route.Splash -> "splash"
+    Route.Onboarding -> "onboarding"
+    Route.Home -> "home_" + tab.name.lowercase()
+    Route.Map -> "world_map"
+    Route.Levels -> "level_select"
+    is Route.Game -> "game"
+    Route.Settings -> "settings"
+    is Route.Legal -> "legal_" + r.page
 }

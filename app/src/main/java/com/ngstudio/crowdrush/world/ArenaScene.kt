@@ -62,6 +62,8 @@ interface ArenaFeedback {
         const val CUE_COMBO = 12
         const val CUE_POWER = 13      // value = PowerUp ordinal (start)
         const val CUE_POWER_END = 14
+        const val CUE_WARLORD = 15
+        const val CUE_WARLORD_DOWN = 16
     }
 }
 
@@ -84,6 +86,10 @@ class HudState {
     @Volatile var isBoss = false
     @Volatile var bossName = ""
     @Volatile var isVault = false
+    /** Enemy Warlord on the field (second HUD bar). */
+    @Volatile var warlordOn = false
+    @Volatile var warlordHp = 0
+    @Volatile var warlordMax = 1
     @Volatile var firing = false
     @Volatile var fps = 60
     /** Running average fps over the whole level (feeds Auto graphics quality). */
@@ -195,6 +201,7 @@ class ArenaScene(
     private val fGrumpMini = bank.grumpMini(faction)
     private val fGrumpArmor = bank.grumpArmor(faction)
     private val fBrute = bank.brute(faction)
+    private val fWarlord = bank.warlord(faction)
     private val fKeep = bank.fortKeep(faction)
     private val fTower = bank.fortTower(faction)
     private val fGate = bank.fortGate(faction)
@@ -318,8 +325,11 @@ class ArenaScene(
         val b = a.boss
         hud.isBoss = b != null
         hud.isVault = a.isVault
-        if (b != null) { hud.targetHp = b.hp.toInt(); hud.targetMax = b.maxHp.toInt(); hud.bossName = Models.bosses[b.spec.style.mod(Models.bosses.size)].name }
-        else { hud.targetHp = a.fortHp.toInt(); hud.targetMax = a.fortMax.toInt() }
+        // HP rounded up: a target that is still standing never reads 0
+        if (b != null) { hud.targetHp = kotlin.math.ceil(b.hp).toInt(); hud.targetMax = b.maxHp.toInt(); hud.bossName = Models.bosses[b.spec.style.mod(Models.bosses.size)].name }
+        else { hud.targetHp = kotlin.math.ceil(a.fortHp).toInt(); hud.targetMax = a.fortMax.toInt() }
+        hud.warlordOn = a.warlordAlive
+        hud.warlordHp = kotlin.math.ceil(a.warlordHp).toInt(); hud.warlordMax = a.warlordMax.toInt().coerceAtLeast(1)
         hud.shield = (a.shield / a.shieldMax).coerceIn(0f, 1f)
         hud.charge = (a.charge / a.chargeNeeded).coerceIn(0f, 1f)
         hud.heroReady = a.heroReady
@@ -533,6 +543,29 @@ class ArenaScene(
                     if (waveSoundT <= 0f) { fb.sound("wave_horn", 0.5f); waveSoundT = 4f; fb.cue(ArenaFeedback.CUE_WAVE) }
                 }
                 ArenaEvents.BRUTE_SPAWN -> { fb.sound("boss_stomp", 0.5f, 1.3f); fb.cue(ArenaFeedback.CUE_BRUTE) }
+                ArenaEvents.WARLORD_SPAWN -> {
+                    particles.burst(x, 1.2f, z, 16, 3f, 1.4f, 0.9f, 2.2f, Rgb(0.95f, 0.9f, 0.85f), Shape.SMOKE, gravity = 0f, alpha = 0.6f)
+                    cam.addShake(0.5f)
+                    fb.sound("boss_roar", 1f, 0.85f); fb.haptic(ArenaFeedback.H_MEDIUM); fb.cue(ArenaFeedback.CUE_WARLORD)
+                }
+                ArenaEvents.WARLORD_RALLY -> {
+                    particles.spawn(x, 0.4f, z, 0f, 0f, 0f, 0.6f, 1f, 6f, WARLORD_GOLD, 0.8f, Shape.RING, add = true)
+                    fb.sound("wave_horn", 0.6f, 0.8f)
+                }
+                ArenaEvents.WARLORD_SLAM -> {
+                    decals.splat(x, z, 1.4f, Rgb.WHITE, 0.6f, 2f, growTo = 3.6f)
+                    particles.burst(x, 0.4f, z, 18, 4.5f, 1.0f, 0.8f, 1.8f, Rgb(0.9f, 0.85f, 0.8f), Shape.SMOKE, gravity = 0f, alpha = 0.6f)
+                    cam.addShake(1.0f)
+                    fb.sound("boss_stomp", 1f, 0.8f); fb.haptic(ArenaFeedback.H_HEAVY)
+                }
+                ArenaEvents.WARLORD_DOWN -> {
+                    spawnDebris(x, 2f, z, 14, WARLORD_GOLD)
+                    particles.burst(x, 2.5f, z, 50, 8f, 2f, 0.16f, 0.12f, Pal.GOLD, Shape.CONFETTI, gravity = -6f, spinV = 14f)
+                    particles.burst(x, 2.5f, z, 24, 7f, 1.8f, 0.3f, 0.25f, Rgb.WHITE, Shape.COIN, gravity = -9f)
+                    particles.spawn(x, 0.4f, z, 0f, 0f, 0f, 0.6f, 1f, 8f, Rgb.WHITE, 0.9f, Shape.RING, add = true)
+                    cam.addShake(0.9f)
+                    fb.sound("boss_roar", 0.9f, 1.25f); fb.haptic(ArenaFeedback.H_HEAVY); fb.cue(ArenaFeedback.CUE_WARLORD_DOWN)
+                }
                 ArenaEvents.STAGE_CLEAR -> { fb.sound("stage_clear", 0.9f); fb.cue(ArenaFeedback.CUE_STAGE_CLEAR, arena.stageIndex) }
                 ArenaEvents.STAGE_START -> { fb.cue(ArenaFeedback.CUE_STAGE_START, v.toInt()); if (v > 0f) fb.sound("go_horn", 0.7f) }
                 ArenaEvents.ADVANCE -> fb.sound("whoosh", 0.7f)
@@ -755,7 +788,7 @@ class ArenaScene(
         if (b != null) { bank.bossBody(b.spec.style).draw(); bank.bossArm(b.spec.style).draw() }
         // characters: satin uniforms with a cartoon ink edge
         kit.litMaterial(0.32f, 0.08f, edge = 0.42f)
-        fGrump.draw(); fGrumpLo.draw(); fGrumpMini.draw(); fGrumpArmor.draw(); fBrute.draw()
+        fGrump.draw(); fGrumpLo.draw(); fGrumpMini.draw(); fGrumpArmor.draw(); fBrute.draw(); fWarlord.draw()
         kit.litMaterial(0.38f, 0.1f, edge = 0.42f)
         bank.jellyHi(cos.jelly.hat).draw(); bank.jellyLo(cos.jelly.hat).draw(); bank.troopMini.draw()
         for (t in HeroType.entries.indices) bank.hero(t).draw()
@@ -889,6 +922,8 @@ class ArenaScene(
     }
 
     private fun drawFort(x: Float, z: Float, crack: Int, flash: Float, current: Boolean) {
+        // the Warlord's banner shields the fort while he lives: a slow gold glow over the keep
+        if (current && arena.warlordAlive) ParticleField.sprite(partAdd, x, 2.6f, z, 8.5f + 0.4f * sin(time * 3f), WARLORD_GOLD, 0.16f + 0.05f * sin(time * 3f))
         val w = fortWobble * 0.05f
         val sq = 1f - flash * 0.03f
         LitInstance.putYaw(fKeep, x, 0f, z, 1f, 0f, flash = flash * 0.35f, amp = w, type = 5f, phase = 0f, sx = 1f + flash * 0.02f, sy = sq)
@@ -1173,6 +1208,14 @@ class ArenaScene(
                     ParticleField.bar(partA, x, 2.05f, z, 1.5f, 0.2f, g.hp[i] / g.maxHp[i], foeGlow)
                     kit.text.add(texts, TextAtlas.compact(g.hp[i].toInt().coerceAtLeast(1)), x, 2.45f, z, 0.42f, 1f, 0.82f, 1f)
                 }
+                UnitPool.Kinds.WARLORD -> {
+                    // gold war aura under him, big HP bar and number above
+                    ParticleField.sprite(partAdd, x, 0.2f, z, 3.4f + 0.25f * sin(time * 4f), WARLORD_GOLD, 0.2f)
+                    LitInstance.putYaw(fWarlord, x, 0f, z, WARLORD_VIS * sIn, yaw, tint = tint, tintAmt = 0.7f, flash = g.flash[i], phase = g.phase[i], amp = 0.6f * anim, type = 7f)
+                    shadow(x, z, 1.35f, 0.6f)
+                    ParticleField.bar(partA, x, 3.15f, z, 2.3f, 0.26f, g.hp[i] / g.maxHp[i], WARLORD_GOLD)
+                    kit.text.add(texts, TextAtlas.compact(kotlin.math.ceil(g.hp[i]).toInt().coerceAtLeast(1)), x, 3.62f, z, 0.52f, 1f, 0.86f, 0.3f)
+                }
                 UnitPool.Kinds.ARMORED -> {
                     LitInstance.putYaw(fGrumpArmor, x, 0f, z, sIn * GRUNT_VIS * 1.08f, yaw, tint = tint, tintAmt = 0.7f, flash = g.flash[i], phase = g.phase[i], amp = anim, type = 7f)
                     shadow(x, z, 0.34f, 0.32f)
@@ -1211,6 +1254,8 @@ class ArenaScene(
         const val GRUNT_VIS = 1.66f
         const val HERO_VIS = 2.3f
         const val BRUTE_VIS = 2.6f
+        const val WARLORD_VIS = 3.5f
+        private val WARLORD_GOLD = Rgb.hex(0xFFC93C)
         const val BLASTER_VIS = 1.45f
     }
     @Suppress("unused")

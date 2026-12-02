@@ -137,6 +137,28 @@ class ArmoryTest {
     }
 
     @Test
+    fun heroesMultiplyAtGates() {
+        // level 8's first stage sends the hero through a ×2 hoop (then another ×2) on the left lane
+        val level = 8
+        for (h in HeroType.entries.filter { it != HeroType.TITAN }) {
+            val a = Arena(LevelForge.build(level), Loadout.typical(level).copy(hero = h))
+            playTo(a, Phase.PLAY)
+            while (!a.heroReady && a.phase == Phase.PLAY) { a.firing = true; a.tick(Arena.DT); a.events.clear() }
+            a.firing = false
+            a.requestHero()
+            var most = 0
+            var t = 0f
+            while (t < 3f && a.phase == Phase.PLAY) {
+                a.tick(Arena.DT); a.events.clear(); t += Arena.DT
+                val p = a.jellies
+                most = maxOf(most, (0 until p.n).count { p.kind[it].toInt() == UnitPool.Kinds.HERO && p.hp[it] > 0f })
+            }
+            assertTrue("$h only reached $most heroes after ×2 gates", most >= 2)
+            assertTrue("$h exceeded the hero cap: $most", most <= Arena.MAX_HEROES)
+        }
+    }
+
+    @Test
     fun titanGrowsAndVoltZaps() {
         val level = 40
         val bp = LevelForge.build(level)

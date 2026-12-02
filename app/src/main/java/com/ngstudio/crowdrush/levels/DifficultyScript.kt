@@ -28,6 +28,13 @@ object DifficultyScript {
         return base(level) + SAW[(level - 1) % 10]
     }
 
+    /** First level with an enemy Warlord. */
+    const val FIRST_WARLORD = 18
+
+    /** Warlord levels: the hard step before each boss (x8), and from level 300 also x3. Never bonus/boss levels. */
+    fun hasWarlord(level: Int): Boolean =
+        level >= FIRST_WARLORD && kindOf(level) == LevelKind.NORMAL && (level % 10 == 8 || (level >= 300 && level % 10 == 3))
+
     fun kindOf(level: Int): LevelKind = when {
         level % 10 == 0 -> LevelKind.BOSS
         level % 10 == 5 -> LevelKind.BONUS

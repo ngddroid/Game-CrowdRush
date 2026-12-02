@@ -90,6 +90,7 @@ fun HomeScreen(state: AppState) {
     val battle = state.tab == Tab.BATTLE
     DisposableEffect(battle) { state.engine.setActive(battle); onDispose { } }
 
+    FirstNotificationPrompt(state)
     Box(Modifier.fillMaxSize()) {
         if (!battle) MenuBackdrop()
         else {

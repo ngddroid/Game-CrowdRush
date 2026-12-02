@@ -93,13 +93,15 @@ fun SplashScreen(state: AppState) {
     Box(Modifier.fillMaxSize()) {
         MenuBackdrop()
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.weight(0.6f))
+            Spacer(Modifier.weight(0.45f))
             BrandLogo(Modifier.graphicsLayer { scaleX = logo.value; scaleY = logo.value; rotationZ = (1f - logo.value) * -8f }, 50.sp)
-            Spacer(Modifier.weight(0.4f))
-            Canvas(Modifier.fillMaxWidth(0.9f).height(220.dp).graphicsLayer { translationY = (1f - squad.value) * 400f; alpha = squad.value }) {
-                drawSquad(size.width / 2, size.height * 0.55f, size.height * 0.95f, GC.Gold, 7)
-            }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.weight(0.2f))
+            // Army clash: your legion (equipped squad colour) charges the next rival; the loading bar drives the charge
+            val p = svc.profile.value
+            val mine = remember(p.jelly) { com.ngstudio.crowdrush.world.Catalog.jellies.getOrNull(p.jelly)?.color?.let { Color(it.r, it.g, it.b) } ?: GC.Gold }
+            val rival = remember(p.maxUnlocked) { com.ngstudio.crowdrush.world.Factions.forLevel(p.maxUnlocked) }
+            ArmyClash(Modifier.fillMaxWidth().height(330.dp).graphicsLayer { alpha = squad.value }, mine, rival, progress.value)
+            Spacer(Modifier.height(18.dp))
             CandyBar(progress.value, Modifier.fillMaxWidth(0.7f), fill = GC.Gold, fillDark = GC.GoldDeep, height = 22.dp)
             Spacer(Modifier.height(10.dp))
             BodyText(loadingLine(progress.value), 14.sp, GC.Lilac)
@@ -149,6 +151,7 @@ fun OnboardingScreen(state: AppState) {
         else {
             svc.sounds.play("reward_claim")
             svc.profile.update { it.copy(onboarded = true) }
+            com.ngstudio.crowdrush.telemetry.Telemetry.tutorialComplete()
             state.reset(Route.Home)
         }
     }

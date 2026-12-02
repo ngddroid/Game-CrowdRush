@@ -226,6 +226,54 @@ object Figures {
     }
 
     /**
+     * Enemy Warlord: a bigger, darker brute in gold armour with a crown, a red cape and the faction's war banner
+     * on its back. Same skeleton (face toward −z), so it animates like the other troops.
+     */
+    fun warlord(fa: Faction = Factions.get(0)): MeshData {
+        val f = MeshForge()
+        val base = lookOf(fa)
+        val l = base.copy(suit = fa.suit.scale(0.72f), helmet = fa.helmet.scale(0.68f), bulk = 1.7f)
+        val gold = Rgb.hex(0xFFC93C)
+        val goldDeep = Rgb.hex(0xD9901A)
+        // cape behind the body (back = +z)
+        f.paint(Rgb.hex(0xB0182E))
+        f.roundedBox(0f, 0.31f, 0.15f, 0.2f, 0.19f, 0.018f, 0.018f, 1)
+        f.paint(Rgb.hex(0x7A0F20))
+        f.roundedBox(0f, 0.49f, 0.135f, 0.17f, 0.025f, 0.03f, 0.02f, 1)
+        body(f, l, true)
+        // gold chest plate and pauldrons
+        f.paint(gold, emi = 0.08f)
+        f.lathe(floatArrayOf(0.18f, 0.31f, 0.2f, 0.39f, 0.17f, 0.47f), 10, rz = 0.72f)
+        f.paint(goldDeep)
+        for (s in floatArrayOf(-1f, 1f)) {
+            f.ellipsoid(s * 0.19f, 0.46f, 0f, 0.09f, 0.06f, 0.09f, 8, 4, 0f, 0.6f)
+            f.paint(gold)
+            for (k in 0 until 3) f.with(Xf.t(s * (0.17f + k * 0.035f), 0.5f, -0.03f + k * 0.03f).mul(Xf.rz(-s * 0.5f))) { cone(0.018f, 0f, 0.075f, 5, cap = false) }
+            f.paint(goldDeep)
+        }
+        factionGear(f, fa, true, 1.15f)
+        // crown: a gold ring with five points
+        f.paint(gold, emi = 0.25f)
+        f.with(Xf.t(0f, 0.655f, 0f).mul(Xf.rx(PI.toFloat() / 2))) { torus(0f, 0f, 0f, 0.088f, 0.02f, 16, 6) }
+        for (k in 0 until 5) {
+            val a = k * 2f * PI.toFloat() / 5f
+            f.with(Xf.t(cos(a) * 0.088f, 0.66f, sin(a) * 0.088f)) { cone(0.022f, 0f, 0.07f, 5, cap = false) }
+        }
+        f.paint(Rgb.hex(0xE53950), emi = 0.4f)
+        f.ellipsoid(0f, 0.66f, -0.09f, 0.018f, 0.018f, 0.012f, 6, 4)
+        // war banner on a pole behind the right shoulder
+        f.paint(Rgb.hex(0x5A3A1E))
+        f.with(Xf.t(0.15f, 0f, 0.17f)) { cylinder(0.011f, 0.22f, 1.05f, 6) }
+        f.paint(fa.roofColor)
+        f.roundedBox(0.25f, 0.9f, 0.17f, 0.1f, 0.12f, 0.007f, 0.005f, 1)
+        f.paint(gold, emi = 0.2f)
+        f.ellipsoid(0.25f, 0.92f, 0.16f, 0.035f, 0.035f, 0.012f, 8, 4)
+        f.ellipsoid(0.15f, 1.07f, 0.17f, 0.024f, 0.024f, 0.024f, 6, 4)
+        f.bakeGroundAO(0f, 0.32f, 0.7f)
+        return f.build()
+    }
+
+    /**
      * Faction head gear on the shared skeleton (head centre ≈ (0, 0.55, 0), face toward −z). Silhouettes are
      * kept big on purpose so rivals read apart even on the low-detail model. [k] scales the pieces (brutes).
      */

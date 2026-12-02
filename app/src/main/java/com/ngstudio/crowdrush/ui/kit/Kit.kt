@@ -140,7 +140,7 @@ enum class Btn(val top: Color, val bottom: Color, val edge: Color) {
     VIOLET(Color(0xFFB27BFF), Color(0xFF7A2EF0), Color(0xFF3A1290)),
 }
 
-/** The signature 3D candy button: depth edge, gradient face, gloss and optional moving shine. */
+/** The signature 3D candy button: depth edge, gradient face and optional moving shine. */
 @Composable
 fun GameButton(
     modifier: Modifier = Modifier,
@@ -186,9 +186,7 @@ fun GameButton(
                 drawRoundRect(Brush.verticalGradient(listOf(s.top, s.bottom), off, off + h), Offset(0f, off), Size(w, h), CornerRadius(cr))
                 // outline
                 drawRoundRect(GC.Ink.copy(alpha = 0.55f), Offset(0f, off), Size(w, h), CornerRadius(cr), style = Stroke(2.2f * density.density))
-                // gloss
-                drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.4f), Color.White.copy(alpha = 0.03f)), off + 3f, off + h * 0.5f),
-                    Offset(w * 0.05f, off + 3f), Size(w * 0.9f, h * 0.42f), CornerRadius(cr * 0.8f))
+                // no white gloss band on the face: it read as a white smudge on round and dark buttons
                 if (shineT >= 0f) {
                     val x = -w * 0.4f + shineT * w * 2.2f
                     clipRoundRect(off, w, h, cr) {
@@ -293,7 +291,6 @@ fun Ribbon(text: String, modifier: Modifier = Modifier, color: Color = GC.Pink, 
         drawPath(tail2, dark)
         drawRoundRect(GC.Ink.copy(alpha = 0.6f), Offset(fold, 0f), Size(w - fold * 2, h * 0.82f), CornerRadius(10f))
         drawRoundRect(Brush.verticalGradient(listOf(lerp(color, Color.White, 0.3f), color)), Offset(fold + 3f, 3f), Size(w - fold * 2 - 6f, h * 0.82f - 6f), CornerRadius(8f))
-        drawRoundRect(Color.White.copy(alpha = 0.25f), Offset(fold + 8f, 6f), Size(w - fold * 2 - 16f, h * 0.2f), CornerRadius(6f))
     }, contentAlignment = Alignment.TopCenter) {
         GameText(text, textSize, Modifier.padding(top = 6.dp, start = 40.dp, end = 40.dp), maxLines = 1)
     }
@@ -463,11 +460,11 @@ fun rememberBob(amp: Float = 6f, ms: Int = 1600): Float =
 @Composable
 fun BrandLogo(modifier: Modifier = Modifier, titleSize: TextUnit = 46.sp) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        GameText("JELLY LEGION", titleSize, maxLines = 1, outlineWidth = 5.dp,
+        GameText("LEGION RUSH", titleSize, maxLines = 1, outlineWidth = 5.dp,
             brush = Brush.verticalGradient(listOf(Color(0xFFFFF6C8), GC.Gold, GC.GoldDeep)))
         Box(Modifier.offset(y = (-4).dp).background(Brush.verticalGradient(listOf(Color(0xFF2E3A66), Color(0xFF141A30))), RoundedCornerShape(10.dp))
             .border(1.5.dp, GC.Gold, RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 2.dp)) {
-            GameText("CROWD RUSH", (titleSize.value * 0.42f).sp, maxLines = 1, outlineWidth = 2.dp, color = Color.White)
+            GameText("CROWD ARMY WAR", (titleSize.value * 0.42f).sp, maxLines = 1, outlineWidth = 2.dp, color = Color.White)
         }
     }
 }

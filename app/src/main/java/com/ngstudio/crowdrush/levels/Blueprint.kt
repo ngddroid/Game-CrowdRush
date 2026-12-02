@@ -77,6 +77,24 @@ data class WaveSpec(
 
 data class BossSpec(val style: Int, val hp: Int, val speed: Float, val stompEvery: Float, val summonEvery: Float, val summonCount: Int)
 
+/**
+ * Enemy Warlord: an armoured commander that marches on the player's base mid-stage.
+ * [armor] is subtracted from every troop hit (weak troops barely scratch it, so Troop Power matters);
+ * every [rallyEvery] s it calls [rallyCount] armoured grumps of [rallyHp]; while it lives the fort takes half
+ * damage. At the base it slams the shield for [slam], then pounds [pound] per second until killed.
+ */
+data class WarlordSpec(
+    val hp: Int,
+    val armor: Float,
+    val speed: Float,
+    val appearAt: Float,
+    val slam: Float,
+    val pound: Float,
+    val rallyEvery: Float,
+    val rallyCount: Int,
+    val rallyHp: Float,
+)
+
 data class StageBlueprint(
     val hoops: List<HoopSpec>,
     val props: List<PropSpec>,
@@ -87,6 +105,7 @@ data class StageBlueprint(
     val bestLaneX: Float = 0f,
     val bestGain: Float = 1f,
     val avgGain: Float = 1f,
+    val warlord: WarlordSpec? = null,
 )
 
 data class LevelBlueprint(
@@ -101,4 +120,4 @@ data class LevelBlueprint(
     val tutorial: TutorialCue? = null,
 )
 
-enum class TutorialCue { AIM_AND_FIRE, CHOOSE_LANE, STOP_GRUMPS, BURST_HOOP, SUGAR_RUSH, HERO, BUMPERS, RED_HOOPS, BRUTE, BOSS }
+enum class TutorialCue { AIM_AND_FIRE, CHOOSE_LANE, STOP_GRUMPS, BURST_HOOP, SUGAR_RUSH, HERO, BUMPERS, RED_HOOPS, BRUTE, BOSS, WARLORD }

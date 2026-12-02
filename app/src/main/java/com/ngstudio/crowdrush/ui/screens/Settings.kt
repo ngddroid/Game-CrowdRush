@@ -27,6 +27,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,6 +67,29 @@ fun SettingsScreen(state: AppState) {
     val p by svc.profile.state.collectAsState()
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { state.engine.setActive(false) }
+    // notifications: the toggle shows "on" only when the setting is on *and* Android lets us post
+    var notifyAllowed by remember { mutableStateOf(com.ngstudio.crowdrush.notify.Notifier.canPost(ctx)) }
+    fun setNotifications(on: Boolean) {
+        svc.profile.update { it.copy(settings = it.settings.copy(notifications = on)) }
+        com.ngstudio.crowdrush.notify.PushService.syncTopic(on)
+        if (!on) com.ngstudio.crowdrush.notify.Reminders.cancelAll(ctx)
+        com.ngstudio.crowdrush.telemetry.Telemetry.event("notifications_setting", "on", on.toString())
+    }
+    val askNotify = rememberNotificationPermission(
+        onBlocked = { state.showToast("Allow notifications for Legion Rush in Android settings"); openNotificationSettings(ctx) },
+    ) { granted ->
+        notifyAllowed = granted
+        if (granted) setNotifications(true) else state.showToast("Notifications stay off")
+    }
+    // coming back from Android's settings page: pick up a change made there
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) notifyAllowed = com.ngstudio.crowdrush.notify.Notifier.canPost(ctx)
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
     Box(Modifier.fillMaxSize()) {
         MenuBackdrop()
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -78,6 +104,9 @@ fun SettingsScreen(state: AppState) {
                         SettingToggle(GameIcon.MUSIC, "Music", p.settings.music) { v -> svc.profile.update { it.copy(settings = it.settings.copy(music = v)) }; svc.applySettings(); if (v) svc.music.play("music_menu") }
                         SettingToggle(GameIcon.SOUND, "Sound FX", p.settings.sfx) { v -> svc.profile.update { it.copy(settings = it.settings.copy(sfx = v)) }; svc.applySettings() }
                         SettingToggle(GameIcon.VIBRATE, "Vibration", p.settings.haptics) { v -> svc.profile.update { it.copy(settings = it.settings.copy(haptics = v)) }; svc.applySettings(); svc.haptics.play(2) }
+                        SettingToggle(GameIcon.BELL, "Notifications", p.settings.notifications && notifyAllowed) { v ->
+                            if (v) askNotify() else setNotifications(false)
+                        }
                         // graphics quality
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(40.dp).background(Color.Black.copy(alpha = 0.25f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Icon(GameIcon.SPARKLE, 26.dp) }
@@ -154,11 +183,11 @@ fun SettingsScreen(state: AppState) {
                             }
                             TextButton3D("Share", Modifier.weight(1f).height(56.dp), Btn.PINK, 18.sp, icon = GameIcon.SHARE) {
                                 val i = Intent(Intent.ACTION_SEND).setType("text/plain")
-                                    .putExtra(Intent.EXTRA_TEXT, "I'm leading a Jelly Legion! Join me: https://play.google.com/store/apps/details?id=${ctx.packageName}")
-                                ctx.startActivity(Intent.createChooser(i, "Share Jelly Legion"))
+                                    .putExtra(Intent.EXTRA_TEXT, "I'm leading a crowd army in Legion Rush! Join me: https://play.google.com/store/apps/details?id=${ctx.packageName}")
+                                ctx.startActivity(Intent.createChooser(i, "Share Legion Rush"))
                             }
                         }
-                        BodyText("Jelly Legion: Crowd Rush · v${BuildConfig.VERSION_NAME}", 13.sp, GC.Lilac, Modifier.fillMaxWidth(), align = TextAlign.Center)
+                        BodyText("Legion Rush: Crowd Army War · v${BuildConfig.VERSION_NAME}", 13.sp, GC.Lilac, Modifier.fillMaxWidth(), align = TextAlign.Center)
                         BodyText("Fonts: Lilita One & Fredoka (SIL Open Font License)", 12.sp, GC.Lilac.copy(alpha = 0.7f), Modifier.fillMaxWidth(), align = TextAlign.Center)
                     }
                 }

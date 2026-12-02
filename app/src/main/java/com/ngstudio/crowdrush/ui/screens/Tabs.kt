@@ -103,14 +103,20 @@ private fun AdButton(state: AppState, title: String, item: String, modifier: Mod
     }
 }
 
-private fun buy(state: AppState, coins: Int, gems: Int, apply: (Profile) -> Profile, done: String) {
+private fun buy(state: AppState, coins: Int, gems: Int, apply: (Profile) -> Profile, done: String, item: String = done) {
     val svc = state.svc
     val p = svc.profile.value
     val paid = Economy.spend(p, coins, gems)
     if (paid == null) { svc.sounds.play("ui_error"); state.showToast(if (gems > 0) "Not enough gems" else "Not enough coins"); return }
     svc.profile.update { apply(paid) }
+    logSpend(coins, gems, item)
     svc.sounds.play("ui_purchase"); svc.haptics.play(2)
     state.showToast(done)
+}
+
+private fun logSpend(coins: Int, gems: Int, item: String) {
+    com.ngstudio.crowdrush.telemetry.Telemetry.spend("coins", coins.toLong(), item)
+    com.ngstudio.crowdrush.telemetry.Telemetry.spend("gems", gems.toLong(), item)
 }
 
 @Composable
@@ -158,19 +164,19 @@ fun ShopTab(state: AppState, p: Profile) {
                     2 -> items(Catalog.blasters) { s ->
                         ShopCard(state, s.name, p.blaster == s.id, s.id in p.ownedBlasters, s.price, s.gems, p, ads, { VehiclePreview(Vehicles.get(p.cannon), s, it) },
                             onEquip = { state.svc.profile.update { it.copy(blaster = s.id) } },
-                            onBuy = { buy(state, s.price, s.gems, { it.copy(ownedBlasters = it.ownedBlasters + s.id, blaster = s.id) }, "${s.name} unlocked!") },
+                            onBuy = { buy(state, s.price, s.gems, { it.copy(ownedBlasters = it.ownedBlasters + s.id, blaster = s.id) }, "${s.name} unlocked!", "paint_${s.name}") },
                             grant = { it.copy(ownedBlasters = it.ownedBlasters + s.id, blaster = s.id) })
                     }
                     3 -> items(Catalog.jellies) { s ->
                         ShopCard(state, s.name, p.jelly == s.id, s.id in p.ownedJellies, s.price, s.gems, p, ads, { JellyPreview(s, it) },
                             onEquip = { state.svc.profile.update { it.copy(jelly = s.id) } },
-                            onBuy = { buy(state, s.price, s.gems, { it.copy(ownedJellies = it.ownedJellies + s.id, jelly = s.id) }, "${s.name} unlocked!") },
+                            onBuy = { buy(state, s.price, s.gems, { it.copy(ownedJellies = it.ownedJellies + s.id, jelly = s.id) }, "${s.name} unlocked!", "troop_${s.name}") },
                             grant = { it.copy(ownedJellies = it.ownedJellies + s.id, jelly = s.id) })
                     }
                     else -> items(Catalog.trails) { s ->
                         ShopCard(state, s.name, p.trail == s.id, s.id in p.ownedTrails, s.price, s.gems, p, ads, { TrailPreview(s, it) },
                             onEquip = { state.svc.profile.update { it.copy(trail = s.id) } },
-                            onBuy = { buy(state, s.price, s.gems, { it.copy(ownedTrails = it.ownedTrails + s.id, trail = s.id) }, "${s.name} unlocked!") },
+                            onBuy = { buy(state, s.price, s.gems, { it.copy(ownedTrails = it.ownedTrails + s.id, trail = s.id) }, "${s.name} unlocked!", "trail_${s.name}") },
                             grant = { it.copy(ownedTrails = it.ownedTrails + s.id, trail = s.id) })
                     }
                 }
@@ -259,7 +265,7 @@ private fun VehicleList(state: AppState, p: Profile, ads: Boolean) {
                                     PriceButton(v.coins, v.gems, p, Modifier.weight(1f)) {
                                         val next = Economy.buyVehicle(svc.profile.value, v)
                                         if (next == null) { svc.sounds.play("ui_error"); state.showToast(if (v.gems > 0) "Not enough gems" else "Not enough coins") }
-                                        else { svc.profile.update { next }; svc.sounds.play("unlock"); svc.haptics.play(2); state.showToast("${v.name} joins your army!") }
+                                        else { svc.profile.update { next }; logSpend(v.coins, v.gems, "vehicle_${v.name}"); svc.sounds.play("unlock"); svc.haptics.play(2); state.showToast("${v.name} joins your army!") }
                                     }
                                     if (ads) AdButton(state, "Unlock ${v.name}", v.name, Modifier.weight(0.8f)) { it.copy(ownedCannons = it.ownedCannons + v.id, cannon = v.id) }
                                 }
@@ -311,7 +317,7 @@ private fun PowerList(state: AppState, p: Profile, ads: Boolean) {
                         PriceButton(u.price, 0, p, Modifier.fillMaxWidth()) {
                             val next = Economy.buyPower(svc.profile.value, u)
                             if (next == null) { svc.sounds.play("ui_error"); state.showToast(if (stock >= Economy.POWER_STOCK_MAX) "Stock is full" else "Not enough coins") }
-                            else { svc.profile.update { next }; svc.sounds.play("ui_purchase"); svc.haptics.play(2) }
+                            else { svc.profile.update { next }; logSpend(u.price, 0, "power_${u.name.lowercase()}"); svc.sounds.play("ui_purchase"); svc.haptics.play(2) }
                         }
                         if (ads) AdButton(state, "Get 3 × ${u.title}", u.title, Modifier.fillMaxWidth(), label = "+3") { pr ->
                             val s = pr.powerStock.copyOf(PowerUp.entries.size); s[u.ordinal] = minOf(Economy.POWER_STOCK_MAX, s[u.ordinal] + 3); pr.copy(powerStock = s)
@@ -408,7 +414,7 @@ fun WorkshopTab(state: AppState, p: Profile) {
                         if (cost != null) {
                             PriceButton(cost, 0, p, Modifier.fillMaxWidth()) {
                                 val next = Economy.buyUpgrade(svc.profile.value, u)
-                                if (next == null) { svc.sounds.play("ui_error"); state.showToast("Not enough coins") } else { svc.profile.update { next }; svc.sounds.play("ui_purchase"); svc.haptics.play(2) }
+                                if (next == null) { svc.sounds.play("ui_error"); state.showToast("Not enough coins") } else { svc.profile.update { next }; logSpend(cost, 0, "upgrade_${u.name.lowercase()}"); svc.sounds.play("ui_purchase"); svc.haptics.play(2) }
                             }
                             if (ads) AdButton(state, "Free ${u.title} level", u.title, Modifier.fillMaxWidth(), label = "+1 LV") { pr ->
                                 if (pr.upgrade(u) >= u.maxLevel) pr else { val up = pr.upgrades.copyOf(); up[u.ordinal]++; pr.copy(upgrades = up) }
@@ -520,7 +526,7 @@ fun ThemesTab(state: AppState, p: Profile) {
                         }
                         else -> {
                             PriceButton(t.coinCost, 0, p, Modifier.fillMaxWidth()) {
-                                buy(state, t.coinCost, 0, { it.copy(ownedThemes = it.ownedThemes + t.id, theme = t.id) }, "${t.name} unlocked!")
+                                buy(state, t.coinCost, 0, { it.copy(ownedThemes = it.ownedThemes + t.id, theme = t.id) }, "${t.name} unlocked!", "theme_${t.name}")
                             }
                             if (ads) { Spacer(Modifier.height(6.dp)); AdButton(state, "Unlock ${t.name}", t.name, Modifier.fillMaxWidth()) { it.copy(ownedThemes = it.ownedThemes + t.id, theme = t.id) } }
                         }

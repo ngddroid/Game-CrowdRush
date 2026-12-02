@@ -1,3 +1,18 @@
 
 # Godot editor cache
 godot/.godot/
+
+# Gradle / Kotlin build output and caches
+.gradle/
+.kotlin/
+build/
+captures/
+.cxx/
+*.apk
+*.aab
+
+# Machine-specific
+local.properties
+.idea/
+*.iml
+.DS_Store

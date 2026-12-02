@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launch-screen emblem (Android 12+ system splash): crossed swords over a gold burst and a red VS badge,
+     matching the "Army clash" loading screen. 288dp canvas; everything stays inside the 192dp safe circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp" android:height="288dp"
+    android:viewportWidth="288" android:viewportHeight="288">
+    <!-- gold burst -->
+    <path android:fillColor="#FF04060C" android:strokeColor="#FF04060C" android:strokeWidth="6" android:strokeLineJoin="round" android:pathData="M144.0,52.0 L167.7,86.7 L209.1,78.9 L201.3,120.3 L236.0,144.0 L201.3,167.7 L209.1,209.1 L167.7,201.3 L144.0,236.0 L120.3,201.3 L78.9,209.1 L86.7,167.7 L52.0,144.0 L86.7,120.3 L78.9,78.9 L120.3,86.7 Z" />
+    <path android:fillColor="#FFFFC93C" android:pathData="M144.0,52.0 L167.7,86.7 L209.1,78.9 L201.3,120.3 L236.0,144.0 L201.3,167.7 L209.1,209.1 L167.7,201.3 L144.0,236.0 L120.3,201.3 L78.9,209.1 L86.7,167.7 L52.0,144.0 L86.7,120.3 L78.9,78.9 L120.3,86.7 Z" />
+    <!-- crossed swords: tips up, guards and hilts outside the badge -->
+    <path android:strokeColor="#FF04060C" android:strokeWidth="19" android:strokeLineCap="round" android:pathData="M81.8,81.8 L185.0,185.0" />
+    <path android:strokeColor="#FFDCE3EE" android:strokeWidth="12" android:strokeLineCap="round" android:pathData="M81.8,81.8 L185.0,185.0" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M84.6,84.6 L115.7,115.7" />
+    <path android:strokeColor="#FF04060C" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M185.0,185.0 L199.2,199.2" />
+    <path android:strokeColor="#FF8A3A16" android:strokeWidth="8" android:strokeLineCap="round" android:pathData="M185.0,185.0 L199.2,199.2" />
+    <path android:strokeColor="#FF04060C" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M174.4,198.4 L198.4,174.4" />
+    <path android:strokeColor="#FFFFC93C" android:strokeWidth="8" android:strokeLineCap="round" android:pathData="M174.4,198.4 L198.4,174.4" />
+    <path android:fillColor="#FF04060C" android:pathData="M195.6,204.1 a8.5,8.5 0 1,0 17,0 a8.5,8.5 0 1,0 -17,0" />
+    <path android:fillColor="#FFFFC93C" android:pathData="M199.1,204.1 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <path android:strokeColor="#FF04060C" android:strokeWidth="19" android:strokeLineCap="round" android:pathData="M206.2,81.8 L103.0,185.0" />
+    <path android:strokeColor="#FFDCE3EE" android:strokeWidth="12" android:strokeLineCap="round" android:pathData="M206.2,81.8 L103.0,185.0" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M203.4,84.6 L172.3,115.7" />
+    <path android:strokeColor="#FF04060C" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M103.0,185.0 L88.8,199.2" />
+    <path android:strokeColor="#FF8A3A16" android:strokeWidth="8" android:strokeLineCap="round" android:pathData="M103.0,185.0 L88.8,199.2" />
+    <path android:strokeColor="#FF04060C" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M113.6,198.4 L89.6,174.4" />
+    <path android:strokeColor="#FFFFC93C" android:strokeWidth="8" android:strokeLineCap="round" android:pathData="M113.6,198.4 L89.6,174.4" />
+    <path android:fillColor="#FF04060C" android:pathData="M75.4,204.1 a8.5,8.5 0 1,0 17,0 a8.5,8.5 0 1,0 -17,0" />
+    <path android:fillColor="#FFFFC93C" android:pathData="M78.9,204.1 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <!-- VS badge -->
+    <path android:fillColor="#FF04060C" android:pathData="M94,144 a50,50 0 1,0 100,0 a50,50 0 1,0 -100,0" />
+    <path android:fillColor="#FFE53950" android:pathData="M100,144 a44,44 0 1,0 88,0 a44,44 0 1,0 -88,0" />
+    <path android:fillColor="#FFC81E3A" android:pathData="M100.4,150 A44,44 0 0,0 187.6,150 Z" />
+    <path android:strokeColor="#FFFFC93C" android:strokeWidth="3.5" android:pathData="M105,144 a39,39 0 1,0 78,0 a39,39 0 1,0 -78,0" />
+    <group android:pivotX="144" android:pivotY="145" android:scaleX="0.84" android:scaleY="0.84">
+        <path android:strokeColor="#FF04060C" android:strokeWidth="14" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M113,126 L127,164 L141,126" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M113,126 L127,164 L141,126" />
+        <path android:strokeColor="#FF04060C" android:strokeWidth="14" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M174,131 C170,123 152,122 152,134 C152,146 175,141 175,154 C175,167 155,167 150,158" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M174,131 C170,123 152,122 152,134 C152,146 175,141 175,154 C175,167 155,167 150,158" />
+    </group>
+</vector>

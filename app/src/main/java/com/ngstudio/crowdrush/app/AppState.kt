@@ -31,6 +31,12 @@ sealed interface Popup {
     data class UnlockLevel(val level: Int) : Popup
     data class Info(val title: String, val body: String) : Popup
     /** Debug builds: unlock anything by watching a simulated rewarded ad. [grant] applies the unlock. */
+    /** Back pressed on the home screen: confirm before leaving the game. */
+    data object Exit : Popup
+    /** A Play update is available (flexible flow): ask before downloading. */
+    data class UpdateAvailable(val versionCode: Int) : Popup
+    /** A flexible update finished downloading: restart to install it. */
+    data object UpdateReady : Popup
     data class AdUnlock(val title: String, val item: String, val grant: (com.ngstudio.crowdrush.data.Profile) -> com.ngstudio.crowdrush.data.Profile) : Popup
 }
 
@@ -49,14 +55,31 @@ class AppState(val svc: Services, val engine: RushEngine) {
     private var gameNonce = 0
     /** The daily gift opens by itself at most once per app session (Home re-enters composition often). */
     var dailyAutoShown = false
+    /** Update prompt waiting for a quiet moment on Home (no other popup open). */
+    var pendingUpdatePopup by mutableStateOf<Popup?>(null)
+    /** Closes the app (set by MainActivity). */
+    var exitApp: () -> Unit = {}
+    /** In-app update actions (set by MainActivity). */
+    var startUpdate: () -> Unit = {}
+    var postponeUpdate: () -> Unit = {}
+    var restartForUpdate: () -> Unit = {}
+    var laterUpdateReady: () -> Unit = { popup = null }
     /** Debug builds only: level to jump into after the splash (adb --ei level N). */
     var debugStartLevel = 0
+    /** Debug builds only: stage to jump to in that level (adb --ei stage N; large N = last stage). */
+    var debugStartStage = 0
 
     fun go(r: Route) { stack.add(r) }
     fun replace(r: Route) { if (stack.isNotEmpty()) stack.removeAt(stack.size - 1); stack.add(r) }
     fun reset(r: Route) { stack.clear(); stack.add(r) }
     fun back(): Boolean {
-        if (popup != null) { popup = null; return true }
+        when (popup) {
+            null -> {}
+            // Back on an update popup counts as "Later", same as the button
+            is Popup.UpdateAvailable -> { postponeUpdate(); return true }
+            Popup.UpdateReady -> { laterUpdateReady(); return true }
+            else -> { popup = null; return true }
+        }
         if (stack.size <= 1) return false
         stack.removeAt(stack.size - 1)
         svc.back()

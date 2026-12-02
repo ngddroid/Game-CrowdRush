@@ -69,5 +69,9 @@ class ArenaEvents(private val cap: Int = 1024) {
         const val FRENZY = 49            // v = 1 start, 0 end
         const val GIANT_FIRE = 50
         const val TITAN_GROW = 51        // v = new scale factor
+        const val WARLORD_SPAWN = 52     // x,z = where it enters
+        const val WARLORD_RALLY = 53     // v = escorts called
+        const val WARLORD_SLAM = 54      // reached the base
+        const val WARLORD_DOWN = 55
     }
 }

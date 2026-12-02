@@ -26,6 +26,16 @@ object LevelForge {
     /** Real-world efficiency of the analytic gain (crowds spread, some jellies miss stacked hoops). */
     const val EFFICIENCY = 0.6f
 
+    // Warlord balance knobs (see warlord()); tuned with WarlordTest
+    const val WARLORD_ARMOR = 0.6f
+    const val WARLORD_KILL_SECONDS = 48f
+    /** Share of the stream that actually reaches the Warlord (the rest hits waves / the fort). */
+    const val WARLORD_FOCUS = 0.5f
+    const val WARLORD_SLAM = 0.55f
+    const val WARLORD_POUND = 0.2f
+    /** Escort pressure relative to the normal waves it replaces. */
+    const val WARLORD_RALLY_PRESSURE = 1.1f
+
     private val cache = object : LinkedHashMap<Long, LevelBlueprint>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, LevelBlueprint>?) = size > 12
     }
@@ -64,7 +74,7 @@ object LevelForge {
         )
     }
 
-    private fun firstAppearanceCue(level: Int): TutorialCue? = null
+    private fun firstAppearanceCue(level: Int): TutorialCue? = if (level == DifficultyScript.FIRST_WARLORD) TutorialCue.WARLORD else null
 
     private class Layout(val b: StageBuilder, val r: LaneGraph.Result, val fortX: Float, val names: List<String>)
 
@@ -137,8 +147,42 @@ object LevelForge {
         remember(recent, lay.names)
         val b = lay.b; val r = lay.r
         val hp = calibratedHp(level, d, r, index, DifficultyScript.stageTargetSeconds(d))
-        return StageBlueprint(b.hoops, b.props, FortSpec(lay.fortX, Geo.FORT_Z, hp), null, waves(level, d, r, b.props),
-            bestLaneX = r.bestX, bestGain = r.bestGain, avgGain = r.avgGain)
+        val w = waves(level, d, r, b.props)
+        // the Warlord leads the final stage of a warlord level
+        val isLast = index == DifficultyScript.stageCount(level, d) - 1
+        val lord = if (isLast && DifficultyScript.hasWarlord(level)) warlord(level, d, r, w) else null
+        return StageBlueprint(b.hoops, b.props, FortSpec(lay.fortX, Geo.FORT_Z, hp), null, w,
+            bestLaneX = r.bestX, bestGain = r.bestGain, avgGain = r.avgGain, warlord = lord)
+    }
+
+    /**
+     * Warlord tuning, all relative to the typical player for [level] (PowerCurve):
+     *  - armour = WARLORD_ARMOR × typical troop power, so a typical troop deals ~half, an under-upgraded one far less;
+     *  - HP = what a typical player's focused, multiplied stream (after armour) deals in [killSeconds];
+     *  - the slam + pound are shares of the typical shield, so a Base Shield upgrade buys real time.
+     */
+    private fun warlord(level: Int, d: Float, r: LaneGraph.Result, w: WaveSpec): WarlordSpec {
+        val power = PowerCurve.jellyPower(level)
+        val armor = WARLORD_ARMOR * power
+        val gain = (r.avgGain + (r.bestGain - r.avgGain) * DifficultyScript.skillFactor(d)).coerceIn(4.5f, 7f) * EFFICIENCY
+        val perTroop = power - armor
+        val killSeconds = WARLORD_KILL_SECONDS + 3f * min(d, 1.3f)
+        // no late-game growth factors here: upgrades cap out around level 800, so the Warlord must stay beatable
+        // by a fully upgraded player and one slam must never be a one-shot
+        val hp = PowerCurve.fireRate(level) * gain * perTroop * killSeconds * WARLORD_FOCUS
+        val shield = Balance.shield(PowerCurve.shieldLevel(level)).toFloat()
+        val rallyHp = max(2f, w.grumpHp * 2f)
+        val rallyEvery = max(3.6f, 6.5f - 2f * min(d, 1.3f))
+        // the escort replaces the normal waves while he lives, at a little more than the same pressure
+        val waveHpPerSecond = w.size * w.grumpHp / w.interval
+        val rallyCount = (WARLORD_RALLY_PRESSURE * waveHpPerSecond * rallyEvery / rallyHp).roundToInt().coerceIn(2, 16)
+        return WarlordSpec(
+            hp = roundNice(hp), armor = armor,
+            speed = 1.25f * DifficultyScript.grumpSpeed(d),
+            appearAt = 0.15f * DifficultyScript.stageTargetSeconds(d),
+            slam = WARLORD_SLAM * shield, pound = WARLORD_POUND * shield,
+            rallyEvery = rallyEvery, rallyCount = rallyCount, rallyHp = rallyHp,
+        )
     }
 
     private fun bossStage(level: Int, d: Float, rng: Rng, index: Int, recent: ArrayDeque<String>): StageBlueprint {

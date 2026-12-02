@@ -181,7 +181,6 @@ private fun LevelTile(state: AppState, level: Int, unlocked: Boolean, stars: Int
             if (current) drawRoundRect(GC.Gold.copy(alpha = 0.35f), Offset(-4f, -4f), androidx.compose.ui.geometry.Size(size.width + 8f, size.height + 8f), r)
             drawRoundRect(GC.Ink, cornerRadius = r)
             drawRoundRect(Brush.verticalGradient(listOf(lerpC(main, Color.White, 0.25f), main, lerpC(main, Color.Black, 0.25f))), Offset(3f, 3f), androidx.compose.ui.geometry.Size(size.width - 6f, size.height - 6f), r)
-            drawRoundRect(Color.White.copy(alpha = 0.18f), Offset(8f, 6f), androidx.compose.ui.geometry.Size(size.width - 16f, size.height * 0.28f), r)
             // swatch of this level's world (sky → ground), so the grid shows the variety at a glance
             val wt = Worlds.spec(Worlds.forLevel(level))
             val sw = size.height * 0.11f
