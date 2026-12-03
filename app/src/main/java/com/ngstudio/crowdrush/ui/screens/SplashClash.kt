@@ -45,10 +45,13 @@ private fun Rgb.col() = Color(r, g, b)
 /** One soldier slot in a formation: row 0 = back (small, high), 2 = front (big, low). */
 private data class Slot(val row: Int, val index: Int)
 
+/** Your legion's outer front-row slot, taken by the Colonel. */
+private val COLONEL_SLOT = Slot(2, 1)
+
 private val FORMATION = listOf(Slot(0, 0), Slot(0, 1), Slot(0, 2), Slot(1, 0), Slot(1, 1), Slot(1, 2), Slot(2, 0), Slot(2, 1))
 
 /**
- * Splash "Army clash": the player's legion charges in from the left, the next rival's army from the right, and they
+ * Splash "Army clash": the Colonel leads the player's legion in from the left (see SplashColonel.kt), the next rival's army from the right, and they
  * meet at a VS burst. [charge] (0..1, the loading progress) drives how far the armies have advanced.
  */
 @Composable
@@ -69,7 +72,8 @@ fun ArmyClash(modifier: Modifier, playerColor: Color, rival: Faction, charge: Fl
                 drawSides(w, h, lerp(playerColor, Color.Black, 0.72f), lerp(foeDark, Color.Black, 0.35f), t)
                 // armies, back rows first so the front rows overlap them
                 for (row in 0..2) for (slot in FORMATION) if (slot.row == row) {
-                    drawSoldier(w, h, slot, c, t, left = true) { x, y, s, tilt ->
+                    // the Colonel stands where the outer front-row soldier of your legion would be
+                    if (slot != COLONEL_SLOT) drawSoldier(w, h, slot, c, t, left = true) { x, y, s, tilt ->
                         rotate(tilt, Offset(x, y)) { drawTrooper(x, y, s, playerColor, pose = if ((slot.index + row) % 2 == 0) 1 else 0) }
                     }
                     drawSoldier(w, h, slot, c, t, left = false) { x, y, s, tilt ->
@@ -80,6 +84,8 @@ fun ArmyClash(modifier: Modifier, playerColor: Color, rival: Faction, charge: Fl
                 }
                 drawBurst(w / 2f, h * 0.5f, h * 0.2f * (0.55f + 0.45f * c) * pulse, t)
             }
+            // the Colonel leads your legion from the front-left (SplashColonel.kt)
+            ColonelHero(c, Modifier.matchParentSize())
             // the VS badge sits on the clash point
             Box(Modifier.size(66.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }
                 .background(Brush.radialGradient(listOf(GC.Red, GC.RedDeep)), CircleShape).border(3.dp, GC.Ink, CircleShape), contentAlignment = Alignment.Center) {
