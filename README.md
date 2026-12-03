@@ -124,8 +124,8 @@ app/src/main/java/com/ngstudio/crowdrush/
 └─ ui/                      Jetpack Compose UI (no stock Material look)
    ├─ theme/GameTheme.kt    GC palette (dark "night ops"), fonts
    ├─ kit/Kit.kt, Icons.kt  GameButton, Panel, DarkCard, CandyBar, Ribbon, BrandLogo, backdrop, vector icons
-   └─ screens/              Root (router), Intro (splash/onboarding), SplashClash + SplashColonel (splash army clash
-                            led by the Colonel, art in drawable-nodpi/art_colonel.webp), Home (dock), Tabs (Armory/Workshop/Missions),
+   └─ screens/              Root (router), Intro (splash/onboarding), SplashColonel (the Colonel alone on the splash,
+                            art in drawable-nodpi/art_colonel.webp), Home (dock), Tabs (Armory/Workshop/Missions),
                             Game (HUD + overlays), LevelSelect, WorldMap, Settings (+legal WebView), Dialogs, Previews (2D art)
 
 app/src/test/…              Unit tests (see Testing)

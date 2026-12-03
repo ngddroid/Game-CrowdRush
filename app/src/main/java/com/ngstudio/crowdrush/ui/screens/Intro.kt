@@ -96,11 +96,8 @@ fun SplashScreen(state: AppState) {
             Spacer(Modifier.weight(0.45f))
             BrandLogo(Modifier.graphicsLayer { scaleX = logo.value; scaleY = logo.value; rotationZ = (1f - logo.value) * -8f }, 50.sp)
             Spacer(Modifier.weight(0.2f))
-            // Army clash: your legion (equipped squad colour) charges the next rival; the loading bar drives the charge
-            val p = svc.profile.value
-            val mine = remember(p.jelly) { com.ngstudio.crowdrush.world.Catalog.jellies.getOrNull(p.jelly)?.color?.let { Color(it.r, it.g, it.b) } ?: GC.Gold }
-            val rival = remember(p.maxUnlocked) { com.ngstudio.crowdrush.world.Factions.forLevel(p.maxUnlocked) }
-            ArmyClash(Modifier.fillMaxWidth().height(330.dp).graphicsLayer { alpha = squad.value }, mine, rival, progress.value)
+            // the Colonel alone at the centre; the loading bar drives his charge (SplashColonel.kt)
+            ColonelSplash(progress.value, Modifier.fillMaxWidth().height(360.dp).graphicsLayer { alpha = squad.value })
             Spacer(Modifier.height(18.dp))
             CandyBar(progress.value, Modifier.fillMaxWidth(0.7f), fill = GC.Gold, fillDark = GC.GoldDeep, height = 22.dp)
             Spacer(Modifier.height(10.dp))

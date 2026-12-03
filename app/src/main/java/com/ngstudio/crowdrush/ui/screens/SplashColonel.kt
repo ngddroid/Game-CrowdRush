@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,61 +53,81 @@ import kotlin.math.sin
 
 // =====================================================================================================
 // The Colonel on the splash screen (art: res/drawable-nodpi/art_colonel.webp, 665x760, transparent).
-// He leads your legion from the front-left of the Army clash: slides in, breathes and sways, says
-// "Form up, Legion!", then lunges with a glinting sabre and shouts "CHARGE!" as loading finishes.
+// He stands alone in the centre: pops in with a bounce under slowly turning gold rays, breathes and
+// sways, says "Form up, Legion!", then lunges with a glinting sabre and shouts "CHARGE!" as loading
+// finishes.
 // =====================================================================================================
 
 /** Width / height of art_colonel.webp. */
 private const val COLONEL_ASPECT = 665f / 760f
-/** Colonel height as a share of the clash area. */
-private const val COLONEL_HEIGHT = 0.62f
+/** Where the cap sits in the art (share of width), for the bubble tail. */
+private const val CAP_X = 0.3f
+/** Room above him for the speech bubble. */
+private val BUBBLE_ZONE = 62.dp
+/** Bubble start padding to the tip of its tail (see [ColonelShout]). */
+private val TAIL_X = 40.dp
 /** Loading progress from which he shouts the charge. */
 private const val CHARGE_AT = 0.6f
 
-/**
- * Overlay for the Army clash box: place it with `Modifier.matchParentSize()` above the armies and below the VS badge.
- * [charge] is the loading progress (0..1) that also drives the armies.
- */
+/** The splash hero, centred in [modifier]. [charge] is the loading progress (0..1). */
 @Composable
-fun ColonelHero(charge: Float, modifier: Modifier) {
+fun ColonelSplash(charge: Float, modifier: Modifier) {
     val svc = LocalServices.current
     val loop = rememberInfiniteTransition(label = "colonel")
     val t by loop.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "t")
-    val slide = remember { Animatable(0f) }
+    val rays by loop.animateFloat(0f, 360f, infiniteRepeatable(tween(16000, easing = LinearEasing)), label = "rays")
+    val enter = remember { Animatable(0f) }
     val lunge = remember { Animatable(0f) }
     val charging = charge >= CHARGE_AT
-    LaunchedEffect(Unit) { delay(200); slide.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 170f)) }
+    LaunchedEffect(Unit) { delay(150); enter.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 160f)) }
     LaunchedEffect(charging) {
         if (!charging) return@LaunchedEffect
         svc.sounds.play("go_horn", 0.8f)
         svc.haptics.play(1)
         lunge.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 300f))
     }
-    val line = when { slide.value < 0.6f -> null; !charging -> "Form up, Legion!"; else -> "CHARGE!" }
+    val line = when { enter.value < 0.7f -> null; !charging -> "Form up, Legion!"; else -> "CHARGE!" }
 
     BoxWithConstraints(modifier) {
-        val heroH = maxHeight * COLONEL_HEIGHT
+        val heroH = maxHeight - BUBBLE_ZONE
         val heroW = heroH * COLONEL_ASPECT
+        val heroLeft = (maxWidth - heroW) / 2
+        // gold rays and aura behind him, brighter on the charge
+        Canvas(Modifier.align(Alignment.BottomCenter).size(maxWidth, heroH).graphicsLayer { alpha = enter.value.coerceIn(0f, 1f) }) {
+            val c = Offset(size.width / 2f, size.height * 0.48f)
+            val r = size.height * 0.62f
+            val boost = lunge.value
+            rotate(rays + boost * 20f, c) {
+                for (k in 0 until 12) {
+                    val a0 = (k * PI / 6).toFloat(); val half = 0.11f
+                    val ray = Path().apply {
+                        moveTo(c.x, c.y)
+                        lineTo(c.x + cos(a0 - half) * r, c.y + sin(a0 - half) * r)
+                        lineTo(c.x + cos(a0 + half) * r, c.y + sin(a0 + half) * r)
+                        close()
+                    }
+                    drawPath(ray, Brush.radialGradient(listOf(GC.Gold.copy(alpha = 0.22f + 0.18f * boost), Color.Transparent), c, r))
+                }
+            }
+            val glow = 0.3f + (0.15f + 0.1f * sin(t * 3f)) * boost
+            drawCircle(Brush.radialGradient(listOf(GC.Gold.copy(alpha = glow), Color.Transparent), c, r * 0.75f), r * 0.75f, c)
+            drawOval(Color.Black.copy(alpha = 0.4f), Offset(c.x - heroW.toPx() * 0.36f, size.height * 0.95f), Size(heroW.toPx() * 0.72f, size.height * 0.06f))
+        }
         Box(
-            Modifier.align(Alignment.BottomStart).padding(start = 2.dp, bottom = 2.dp).size(heroW, heroH)
+            Modifier.align(Alignment.BottomCenter).size(heroW, heroH)
                 .graphicsLayer {
-                    val l = lunge.value
+                    val e = enter.value; val l = lunge.value
                     val breathe = 1f + 0.012f * sin(t * 2f)
-                    // slides in from the left; on the charge he lunges forward and leans into the sabre
-                    translationX = (1f - slide.value) * -heroW.toPx() * 1.2f + l * 8.dp.toPx()
+                    // pops up from his boots with a bounce; on the charge he lunges and leans into the sabre
+                    alpha = e.coerceIn(0f, 1f)
+                    translationY = (1f - e) * 40.dp.toPx()
+                    translationX = l * 8.dp.toPx()
                     rotationZ = sin(t) * 1.2f - l * 4f
-                    scaleX = 1f + 0.05f * l
+                    scaleX = (0.55f + 0.45f * e) * (1f + 0.05f * l)
                     scaleY = scaleX * breathe
                     transformOrigin = TransformOrigin(0.45f, 0.99f)
                 },
         ) {
-            // gold aura (brighter on the charge) and the ground shadow
-            Canvas(Modifier.fillMaxWidth().fillMaxHeight()) {
-                val w = size.width; val h = size.height
-                val glow = 0.22f + (0.18f + 0.1f * sin(t * 3f)) * lunge.value
-                drawCircle(Brush.radialGradient(listOf(GC.Gold.copy(alpha = glow), Color.Transparent), Offset(w * 0.45f, h * 0.5f), w * 0.65f), w * 0.65f, Offset(w * 0.45f, h * 0.5f))
-                drawOval(Color.Black.copy(alpha = 0.35f), Offset(w * 0.12f, h * 0.94f), Size(w * 0.68f, h * 0.07f))
-            }
             Image(painterResource(R.drawable.art_colonel), "Colonel", Modifier.fillMaxWidth().fillMaxHeight(), contentScale = ContentScale.Fit)
             // a star glint on the sabre tip once he shouts the charge
             if (lunge.value > 0.05f) Canvas(Modifier.fillMaxWidth().fillMaxHeight()) {
@@ -121,8 +143,12 @@ fun ColonelHero(charge: Float, modifier: Modifier) {
                 }
             }
         }
-        // speech bubble just above his cap
-        if (line != null) ColonelShout(line, Modifier.align(Alignment.TopStart).fillMaxWidth(0.62f).fillMaxHeight(1f - COLONEL_HEIGHT + 0.01f))
+        // speech bubble above his cap, tail pointing down at it
+        if (line != null) ColonelShout(
+            line,
+            Modifier.align(Alignment.TopStart).offset(x = (heroLeft + heroW * CAP_X - TAIL_X).coerceAtLeast(0.dp))
+                .height(BUBBLE_ZONE + heroH * 0.04f),
+        )
     }
 }
 
