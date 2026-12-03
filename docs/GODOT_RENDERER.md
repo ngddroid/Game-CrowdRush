@@ -65,10 +65,10 @@ GDScript game.gd _process()
 | `godot/render/shaders/*.gdshader(inc)` | lit (+static/alpha variants), ground, flat decals, particles, text, sky |
 
 ## Debugging (debug builds)
-* Classic renderer: `adb shell am start -n com.ngstudio.crowdrush/.MainActivity --ez classic true`
+* Classic renderer: `adb shell am start -n com.ngstudio.legionrush/com.ngstudio.crowdrush.MainActivity --ez classic true`
 * Render overrides: `--es gargs "msaa=0 shadows=0 nosky=1 scale=0.8"`
 * Logs: `adb logcat -s godot RushEngine RushPerf AndroidRuntime` (`RENDER fps=…` every 5 s from game.gd)
-* Lab: `adb shell am start -n com.ngstudio.crowdrush/.lab.GodotLabActivity --es method compat --es args "count=600 shadows=1"`
+* Lab: `adb shell am start -n com.ngstudio.legionrush/com.ngstudio.crowdrush.lab.GodotLabActivity --es method compat --es args "count=600 shadows=1"`
 * Validate shaders on a Mac: run the Godot editor with `--rendering-driver opengl3` against `godot/` and a script
   that draws one mesh per shader (compile errors are printed).
 

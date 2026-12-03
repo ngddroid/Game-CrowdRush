@@ -8,11 +8,11 @@
 set -u
 ADB=${ADB:-$(command -v adb || echo ~/Library/Android/sdk/platform-tools/adb)}
 MIN=${1:-15}; LEVEL=${2:-26}; OUT=${3:-./soak-out}
-PKG=com.ngstudio.crowdrush
+PKG=com.ngstudio.legionrush
 mkdir -p "$OUT"; : > "$OUT/mem.log"; : > "$OUT/events.log"
 $ADB logcat -c
 $ADB shell am force-stop $PKG
-$ADB shell am start -n $PKG/.MainActivity --ei level "$LEVEL" >/dev/null
+$ADB shell am start -n $PKG/com.ngstudio.crowdrush.MainActivity --ei level "$LEVEL" >/dev/null
 sleep 10
 end=$(( $(date +%s) + MIN * 60 )); round=0
 while [ "$(date +%s)" -lt $end ]; do

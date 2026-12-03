@@ -6,7 +6,7 @@
 > (+64 paints) · 8 heroes and 4 power-ups · 520 random worlds (one per level; the Worlds tab was removed) ·
 > tutorial guard only on levels 1–4, real difficulty from level 5 · Grump Citadel enemy base.
 > Current docs: [README](../README.md), [ARCHITECTURE](ARCHITECTURE.md), [PLAYGROUND_SPEC](PLAYGROUND_SPEC.md), [BUG_LIST](BUG_LIST.md).
-> Working package: `com.ngstudio.crowdrush` (already set up). Level count: **5,000**.
+> Working package: `com.ngstudio.crowdrush` (Kotlin namespace). Play package since 3 Dec 2026: `com.ngstudio.legionrush`. Level count: **5,000**.
 
 ---
 

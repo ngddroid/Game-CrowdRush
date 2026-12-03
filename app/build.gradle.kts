@@ -12,7 +12,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.ngstudio.crowdrush"
+        // Play package (Firebase project game-legionrushcrowdarmywar). The Kotlin namespace stays com.ngstudio.crowdrush.
+        applicationId = "com.ngstudio.legionrush"
         minSdk = 26
         targetSdk = 37
         versionCode = 1

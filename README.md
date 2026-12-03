@@ -3,7 +3,7 @@
 > Read this first. It is the map for anyone continuing work on the game.
 > Deeper internals (render pipeline, simulation, formats): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-**CrowdRush** (package `com.ngstudio.crowdrush`, shown to players as *Legion Rush: Crowd Army War*; launcher label "Legion Rush") is a
+**CrowdRush** (Play package `com.ngstudio.legionrush`; Kotlin namespace `com.ngstudio.crowdrush`; shown to players as *Legion Rush: Crowd Army War*; launcher label "Legion Rush") is a
 portrait crowd-battler: hold to fire troops from an attack vehicle on a rail, steer them through
 multiplier gates, hold back the violet Grump army and smash their citadel. 5,000 generated levels, 520 worlds,
 50 vehicles, 8 heroes, 4 power-ups, offline, no servers.
@@ -293,9 +293,9 @@ See Ground rule 3. Example: `powerStock`, `cannon`, `ownedCannons` in `data/Prof
   the Settings → Notifications switch.
 * **Device checks (debug builds):**
   ```bash
-  adb shell setprop debug.firebase.analytics.app com.ngstudio.crowdrush   # events show in Firebase DebugView
-  adb shell am start -n com.ngstudio.crowdrush/.MainActivity --ei notify_test 20   # test reminder in 20 s
-  adb shell am start -n com.ngstudio.crowdrush/.MainActivity --ez crash_test true  # test crash for Crashlytics
+  adb shell setprop debug.firebase.analytics.app com.ngstudio.legionrush   # events show in Firebase DebugView
+  adb shell am start -n com.ngstudio.legionrush/com.ngstudio.crowdrush.MainActivity --ei notify_test 20   # test reminder in 20 s
+  adb shell am start -n com.ngstudio.legionrush/com.ngstudio.crowdrush.MainActivity --ez crash_test true  # test crash for Crashlytics
   adb logcat -s RushPush RushTelemetry FA   # FCM token (for "Send test message") and event log
   ```
 
@@ -307,7 +307,7 @@ See Ground rule 3. Example: `powerStock`, `cannon`, `ownedCannons` in `data/Prof
   Only works for installs from Google Play (internal testing track is enough). Debug builds can simulate the
   flexible flow on a sideloaded APK:
   ```bash
-  adb shell am start -n com.ngstudio.crowdrush/.MainActivity --ez update_test true
+  adb shell am start -n com.ngstudio.legionrush/com.ngstudio.crowdrush.MainActivity --ez update_test true
   ```
 * **Exit dialog:** Back on the root screen (Home) opens `Popup.Exit` (KEEP PLAYING / EXIT) instead of closing the
   game. Back in a battle still pauses; Back on any other screen still goes back.
@@ -352,7 +352,7 @@ while he lives the fort takes 35 % damage. `WarlordTest` keeps it "hard, not imp
 
 ```bash
 ./gradlew :app:testDebugUnitTest --tests '*WarlordTest' -i | grep WARLORD
-adb shell am start -n com.ngstudio.crowdrush/.MainActivity --ei level 308 --ei stage 99   # debug: last stage, Warlord at once
+adb shell am start -n com.ngstudio.legionrush/com.ngstudio.crowdrush.MainActivity --ei level 308 --ei stage 99   # debug: last stage, Warlord at once
 ```
 
 ---
@@ -382,7 +382,7 @@ Device checks are manual (see below). Record findings in [docs/BUG_LIST.md](docs
 **Debug-build features**
 - Start straight into a level (also unlocks it):
   ```bash
-  adb shell am start -n com.ngstudio.crowdrush/.MainActivity --ei level 26
+  adb shell am start -n com.ngstudio.legionrush/com.ngstudio.crowdrush.MainActivity --ei level 26
   ```
 - Settings → *Debug tools*: +10K coins, +500 gems, unlock next 50 levels, reset progress.
 - Every locked item (levels, vehicles, paints, squads, trails, heroes, upgrade levels, power stock) has a violet
@@ -398,10 +398,10 @@ Device checks are manual (see below). Record findings in [docs/BUG_LIST.md](docs
 
 **Save file** (`files/profile.json`, plus `profile.bak`). Back it up before `pm clear` or experiments:
 ```bash
-adb exec-out run-as com.ngstudio.crowdrush cat files/profile.json > profile_backup.json
+adb exec-out run-as com.ngstudio.legionrush cat files/profile.json > profile_backup.json
 ```
 ```bash
-adb shell "run-as com.ngstudio.crowdrush sh -c 'cat > files/profile.json'" < profile_backup.json
+adb shell "run-as com.ngstudio.legionrush sh -c 'cat > files/profile.json'" < profile_backup.json
 ```
 Force-stop the app before writing, otherwise it overwrites the file on its next save.
 
