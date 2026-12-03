@@ -648,13 +648,14 @@ private fun VictoryOverlay(state: AppState, o: Outcome, onNext: () -> Unit, onHo
         val bob = rememberBob(8f, 700)
         CommanderBadge(Modifier.size(170.dp).offset(y = bob.dp), mood = 1)
         Panel(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // fill the panel: Panel is a Box, so a wrapping Column sat at its top-left
+            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 GameText("LEVEL ${o.result.level} COMPLETE", 20.sp, color = GC.Lilac, maxLines = 1)
                 val beaten = remember(o.result.level) { com.ngstudio.crowdrush.world.Factions.forLevel(o.result.level) }
-                if (o.result.kind != LevelKind.BONUS) BodyText("${beaten.name} defeated!", 14.sp, Color(beaten.ui))
+                if (o.result.kind != LevelKind.BONUS) BodyText("${beaten.name} defeated!", 14.sp, Color(beaten.ui), align = TextAlign.Center)
                 if (o.result.level < Balance.MAX_LEVEL) {
                     val next = com.ngstudio.crowdrush.world.Worlds.spec(com.ngstudio.crowdrush.world.Worlds.forLevel(o.result.level + 1))
-                    BodyText("Next battlefield: ${next.name}", 13.sp, Color(next.uiAccent))
+                    BodyText("Next battlefield: ${next.name}", 13.sp, Color(next.uiAccent), align = TextAlign.Center)
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -704,7 +705,8 @@ private fun DefeatOverlay(state: AppState, o: Outcome, s: ArenaScene?, onRevive:
         Ribbon(if (left <= 35) "SO CLOSE!" else "BASE LOST!", color = GC.Red, dark = GC.RedDeep, textSize = 32.sp)
         CommanderBadge(Modifier.size(170.dp), mood = 2)
         Panel(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // fill the panel: Panel is a Box, so a wrapping Column sat at its top-left
+            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 GameText(if (s?.hud?.isBoss == true) "Boss at $left%" else "Fort at $left%", 24.sp, color = GC.Gold)
                 Spacer(Modifier.height(6.dp))
                 BodyText(tip, 15.sp, Color.White, align = TextAlign.Center)
