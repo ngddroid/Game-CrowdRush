@@ -16,3 +16,8 @@ local.properties
 .idea/
 *.iml
 .DS_Store
+
+# Signing keys and release outputs (never commit)
+*.jks
+*.keystore
+app/release/

@@ -51,15 +51,14 @@ private fun shade(c: Color) = Brush.verticalGradient(listOf(lerp(c, Color.White,
  * Front-facing chibi soldier. [s] is the full height. [gear]: 0 helmet, 1 cap, 2 crown, 3 bandana, 4 glow visor.
  * [enemy] draws a Grump (violet, horns, glowing eyes). [pose] 0 stand, 1 cheer (arms up), 2 sad. [accessory] = hero gear 0..7.
  */
-fun DrawScope.drawTrooper(cx: Float, cy: Float, s: Float, color: Color, gear: Int = 0, enemy: Boolean = false, pose: Int = 0, accessory: Int = -1,
-                          helmetColor: Color? = null, skinColor: Color? = null, pantsColor: Color? = null, eyeColor: Color? = null, horns: Boolean = enemy) {
+fun DrawScope.drawTrooper(cx: Float, cy: Float, s: Float, color: Color, gear: Int = 0, enemy: Boolean = false, pose: Int = 0, accessory: Int = -1) {
     val w = s * 0.035f
     val top = cy - s * 0.5f
     fun y(f: Float) = top + s * f
     val suit = color
-    val helmet = helmetColor ?: if (enemy) Color(0xFF3E1690) else lerp(color, Color.Black, 0.12f)
-    val skin = skinColor ?: if (enemy) Color(0xFF3A2458) else SKIN
-    val foeEye = eyeColor ?: GC.FoeGlow
+    val helmet = if (enemy) Color(0xFF3E1690) else lerp(color, Color.Black, 0.12f)
+    val skin = if (enemy) Color(0xFF3A2458) else SKIN
+    val foeEye = GC.FoeGlow
     // shadow
     drawOval(Color.Black.copy(alpha = 0.35f), Offset(cx - s * 0.26f, y(0.95f)), Size(s * 0.52f, s * 0.08f))
     // hero back items (behind the body)
@@ -70,7 +69,7 @@ fun DrawScope.drawTrooper(cx: Float, cy: Float, s: Float, color: Color, gear: In
     }
     // legs + boots
     for (sg in listOf(-1f, 1f)) {
-        inked(rr(cx + sg * s * 0.085f - s * 0.055f, y(0.68f), s * 0.11f, s * 0.22f, s * 0.04f), shade(pantsColor ?: if (enemy) Color(0xFF24123F) else PANTS), w)
+        inked(rr(cx + sg * s * 0.085f - s * 0.055f, y(0.68f), s * 0.11f, s * 0.22f, s * 0.04f), shade(if (enemy) Color(0xFF24123F) else PANTS), w)
         inked(rr(cx + sg * s * 0.095f - s * 0.07f, y(0.86f), s * 0.14f, s * 0.08f, s * 0.035f), shade(BOOT), w)
     }
     // arms
@@ -143,7 +142,7 @@ fun DrawScope.drawTrooper(cx: Float, cy: Float, s: Float, color: Color, gear: In
         3 -> inked(rr(cx - s * 0.16f, hy - s * 0.02f, s * 0.32f, s * 0.05f, s * 0.02f), shade(Color(0xFFE53950)), w * 0.6f)
         4 -> { drawRoundRect(Color(0xFF7CF7FF).copy(alpha = 0.35f), Offset(cx - s * 0.15f, eyeY - s * 0.05f), Size(s * 0.3f, s * 0.07f), CornerRadius(s * 0.035f)); drawRoundRect(Color(0xFF7CF7FF), Offset(cx - s * 0.14f, eyeY - s * 0.035f), Size(s * 0.28f, s * 0.04f), CornerRadius(s * 0.02f)) }
     }
-    if (horns) for (sg in listOf(-1f, 1f)) inked(Path().apply { moveTo(cx + sg * s * 0.08f, hy - s * 0.08f); lineTo(cx + sg * s * 0.16f, hy - s * 0.2f); lineTo(cx + sg * s * 0.12f, hy - s * 0.06f); close() }, shade(Color(0xFFE8D8FF)), w * 0.5f)
+    if (enemy) for (sg in listOf(-1f, 1f)) inked(Path().apply { moveTo(cx + sg * s * 0.08f, hy - s * 0.08f); lineTo(cx + sg * s * 0.16f, hy - s * 0.2f); lineTo(cx + sg * s * 0.12f, hy - s * 0.06f); close() }, shade(Color(0xFFE8D8FF)), w * 0.5f)
     // hero headgear
     when (accessory) {
         0 -> inked(oval(cx, hy - s * 0.15f, s * 0.03f, s * 0.06f), shade(Color(0xFFFF4B5C)), w * 0.5f)
