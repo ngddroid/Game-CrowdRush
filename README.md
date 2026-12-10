@@ -443,7 +443,8 @@ Last result (25 Nov 2026, Realme): 0 crashes, memory flat at ~250 MB PSS, median
    (`-keeppackagenames kotlin.**,kotlinx.**`) — without it the app crashes on launch.
 4. Install the release APK and smoke-test: launch, Armory (no FREE buttons), play a level, no `FATAL` in logcat.
 5. **Legal pages / website:** `assets/legal/` is both the in-app Privacy Policy and Terms & Conditions and the
-   website (NG Studio, ngstudio.vihaan@gmail.com, same layout as the other NG Studio games). Upload the whole folder
+   website (NG Studio badge; NGENDEV TECHNOLABS LLP / NGD Technolab, Rajkot, store.ngdtechnolab@gmail.com,
+   same developer details as Paper Clash). Upload the whole folder
    (`index.html`, `privacy_policy.html`, `terms_conditions.html`, `legal.css`, `fonts/`, the two logos) and put
    the `privacy_policy.html` URL in Play Console. If the package changes, update the Play link in `index.html`.
 6. **Play Data Safety:** the game now collects app interactions, crash logs, diagnostics and device IDs (Firebase
